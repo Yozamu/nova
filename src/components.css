@@ -247,6 +247,9 @@
 .traj-robot {
   fill: var(--text);
 }
+.traj-spread {
+  opacity: 0.4;
+}
 .test-ball {
   min-height: 50px;
 }

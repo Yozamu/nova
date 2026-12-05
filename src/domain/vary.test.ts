@@ -97,6 +97,25 @@ describe('variation of the other settings', () => {
     expect(balls[0]!.height).toBe(70);
   });
 
+  it('spreads evenly over the allowed values instead of piling up on a limit', () => {
+    // Spin 6 is the maximum at speed 2: ±2 can only go down, to 4, 4.5, 5, 5.5 or 6.
+    const atMax: Ball = { ...ball, speed: 2, spin: 6 };
+    const counts = new Map<number, number>();
+    for (let i = 0; i < 500; i++) {
+      const v = varyBall(atMax, { height: 0, speed: 0, spin: 2, bpm: 0 }, () => (i + 0.5) / 500);
+      counts.set(v.spin, (counts.get(v.spin) ?? 0) + 1);
+    }
+    expect([...counts.keys()].sort()).toEqual([4, 4.5, 5, 5.5, 6]);
+    for (const n of counts.values()) expect(n).toBe(100);
+    // Same near the bottom of the height range.
+    const low: Ball = { ...ball, height: -48 };
+    const heights = new Set<number>();
+    for (let i = 0; i < 100; i++)
+      heights.add(varyBall(low, { height: 5, speed: 0, spin: 0, bpm: 0 }, () => i / 100).height);
+    expect(Math.min(...heights)).toBe(-50);
+    expect(heights.size).toBe(8); // -50 .. -43
+  });
+
   it('only keeps a variation that changes something, within its limits', () => {
     const step: Step = {
       active: true,

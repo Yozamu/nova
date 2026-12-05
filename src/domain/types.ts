@@ -31,7 +31,7 @@ export interface Step {
  * spin up to the maximum for the drawn speed, height -50..100, 30–90 balls/min).
  */
 export interface Vary {
-  /** Length: ± height points (steps of 1). */
+  /** ± height (steps of 1). */
   height: number;
   /** ± speed (0.5 steps). */
   speed: number;

@@ -353,7 +353,7 @@ const fr = {
   pauseShort: 'pause {n} s',
   period: 'Période',
   placement: 'Placement',
-  placementHelp: 'Vue de dessus de la table : touchez ou glissez. La bande montre la dispersion.',
+  placementHelp: 'Vue de dessus de la table : touchez ou glissez. La zone montre la variation aléatoire.',
   programNamePlaceholder: 'Ex. : Régularité revers',
   removeFavoriteShort: 'Retirer',
   repsOfBall: 'Répétitions de cette balle',
@@ -389,7 +389,6 @@ const fr = {
   variesShort: 'varie',
   varyHelp:
     'Tirée au hasard à chaque passage, sans jamais sortir des limites de l’éditeur. Les répétitions d’une balle partagent le même tirage.',
-  varyLength: 'Longueur',
   varyNone: 'aucune',
   varyTitle: 'Variation aléatoire',
   welcome: 'Bienvenue !',
@@ -735,7 +734,7 @@ const en: Record<MessageKey, string> = {
   pauseShort: 'pause {n} s',
   period: 'Period',
   placement: 'Placement',
-  placementHelp: 'Table seen from above: tap or drag. The band shows the scatter.',
+  placementHelp: 'Table seen from above: tap or drag. The zone shows the random variation.',
   programNamePlaceholder: 'E.g. Backhand consistency',
   removeFavoriteShort: 'Remove',
   repsOfBall: 'Repetitions of this ball',
@@ -771,7 +770,6 @@ const en: Record<MessageKey, string> = {
   variesShort: 'varies',
   varyHelp:
     'Drawn at random on each pass, never beyond the editor limits. The repetitions of a ball share the same draw.',
-  varyLength: 'Length',
   varyNone: 'none',
   varyTitle: 'Random variation',
   welcome: 'Welcome!',

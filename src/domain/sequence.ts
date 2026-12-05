@@ -16,26 +16,45 @@ export interface PassBall {
 export const hasVary = (v: Vary | undefined): v is Vary =>
   !!v && (v.height > 0 || v.speed > 0 || v.spin > 0 || v.bpm > 0);
 
-/** Draws a value among base ± spread, in steps of `unit` (every position equally likely). */
-function drawAround(base: number, spread: number, unit: number, random: RandomFn): number {
+/**
+ * Draws a value among base ± spread, in steps of `unit`, keeping only the positions inside [min, max]:
+ * every allowed position is equally likely (near a limit the spread becomes one-sided instead of piling
+ * up on the limit).
+ */
+function drawWithin(
+  base: number,
+  spread: number,
+  unit: number,
+  min: number,
+  max: number,
+  random: RandomFn,
+): number {
   const n = Math.round(spread / unit);
-  if (n <= 0) return base;
-  const k = Math.floor(random() * (2 * n + 1)) - n;
+  const lo = Math.max(-n, Math.ceil((min - base) / unit - 1e-9));
+  const hi = Math.min(n, Math.floor((max - base) / unit + 1e-9));
+  if (n <= 0 || lo > hi) return clamp(base, min, max);
+  const k = lo + Math.floor(random() * (hi - lo + 1));
   return base + k * unit;
 }
 
+/** Lowest and highest value a spread can reach, within the limits (for the previews). */
+export function spreadRange(base: number, spread: number, min: number, max: number): [number, number] {
+  return [clamp(base - spread, min, max), clamp(base + spread, min, max)];
+}
+
 /**
- * Draws the varied ball of one pass. Every value is clamped to the editor's limits, and the spin never
+ * Draws the varied ball of one pass. Every value stays inside the editor's limits, and the spin never
  * goes beyond the maximum for the drawn speed: the robot only receives balls the editor could build.
  * Random numbers are consumed in a fixed order (height, speed, spin, rhythm), only for non-zero spreads.
  */
 export function varyBall(ball: Ball, v: Vary, random: RandomFn): Ball {
   const out: Ball = { ...ball };
-  if (v.height > 0) out.height = clamp(drawAround(ball.height, v.height, 1, random), -50, 100);
-  if (v.speed > 0) out.speed = clamp(drawAround(ball.speed, v.speed, 0.5, random), 0, 10);
-  if (v.spin > 0) out.spin = drawAround(ball.spin, v.spin, 0.5, random);
-  out.spin = clamp(out.spin, 0, safeMaxSpin(out.speed));
-  if (v.bpm > 0) out.bpm = clamp(drawAround(ball.bpm, v.bpm, 1, random), 30, 90);
+  if (v.height > 0) out.height = drawWithin(ball.height, v.height, 1, -50, 100, random);
+  if (v.speed > 0) out.speed = drawWithin(ball.speed, v.speed, 0.5, 0, 10, random);
+  const maxSpin = safeMaxSpin(out.speed);
+  out.spin =
+    v.spin > 0 ? drawWithin(ball.spin, v.spin, 0.5, 0, maxSpin, random) : Math.min(ball.spin, maxSpin);
+  if (v.bpm > 0) out.bpm = drawWithin(ball.bpm, v.bpm, 1, 30, 90, random);
   // Exact factory values describe the unvaried ball only.
   if (v.speed > 0 || v.spin > 0 || v.bpm > 0) delete out.exact;
   return out;

@@ -512,6 +512,7 @@ function StepCard(p: StepProps) {
                 drop={b.drop}
                 speed={b.speed}
                 scatter={vi === 0 ? step.scatter : 0}
+                speedSpread={vi === 0 ? step.vary?.speed : 0}
                 rotation={b.rotation}
                 leftHanded={p.leftHanded}
                 backhand={t('backhand')}
@@ -520,7 +521,7 @@ function StepCard(p: StepProps) {
                 onChange={(drop) => p.onBall(vi, { drop })}
               />
               <div className="slider-help">{t('placementHelp')}</div>
-              <Trajectory ball={b} label={t('trajectoryLabel')} />
+              <Trajectory ball={b} vary={vi === 0 ? step.vary : undefined} label={t('trajectoryLabel')} />
               <div className="slider-pair">
                 <Slider
                   label={t('speed')}
@@ -619,7 +620,7 @@ function varySummary(t: Translate, step: Step): string {
   const v = step.vary ?? NO_VARY;
   const parts: string[] = [];
   if (step.scatter > 0) parts.push(`${t('placement')} ±${step.scatter}`);
-  if (v.height > 0) parts.push(`${t('varyLength')} ±${v.height}`);
+  if (v.height > 0) parts.push(`${t('height')} ±${v.height}`);
   if (v.speed > 0) parts.push(`${t('speed')} ±${v.speed}`);
   if (v.spin > 0) parts.push(`${t('spin')} ±${v.spin}`);
   if (v.bpm > 0) parts.push(`${t('cadence')} ±${v.bpm}`);
@@ -663,7 +664,7 @@ function VaryPanel({
               onChange={(x) => onScatter(Math.min(x, maxScatterFor(first.drop)))}
             />
             <Slider
-              label={t('varyLength')}
+              label={t('height')}
               value={v.height}
               min={0}
               max={VARY_MAX.height}

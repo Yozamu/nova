@@ -2,12 +2,15 @@ import { useRef } from 'react';
 import { clamp } from '../../protocol/physics';
 import { physicalDrop } from '../../domain/adjust';
 import { depthOf } from '../../domain/tableView';
+import { spreadRange } from '../../domain/sequence';
 
 interface Props {
   drop: number;
   /** Speed of the ball: sets how deep it is drawn. */
   speed: number;
   scatter: number;
+  /** ± speed of the random variation: the zone goes from the slowest to the fastest ball. */
+  speedSpread?: number;
   rotation: 'top' | 'back';
   leftHanded: boolean;
   /** Names of the backhand and forehand sides. */
@@ -26,11 +29,13 @@ const toY = (speed: number) => NET + depthOf(speed) * (H - NET - 8);
 
 /**
  * The player's half seen from above, net at the top: tap or drag to choose where the ball lands
- * (left → right, 0.5 steps). The ball is drawn deeper when it is faster; the band shows the scatter.
+ * (left → right, 0.5 steps). The ball is drawn deeper when it is faster; the zone shows the random
+ * spread (scatter across, speed variation in depth).
  * A left-hander sees the drill mirrored (forehand and backhand swap sides).
  */
 export function TablePicker(p: Props) {
   const { drop, speed, scatter, rotation, leftHanded, onChange, label } = p;
+  const [slow, fast] = spreadRange(speed, p.speedSpread ?? 0, 0, 10);
   const svg = useRef<SVGSVGElement>(null);
   const dragging = useRef(false);
   const shown = physicalDrop(drop, leftHanded);
@@ -81,8 +86,15 @@ export function TablePicker(p: Props) {
       <text x={W - 12} y={H - 10} className="tp-side end">
         {leftHanded ? p.backhand : p.forehand}
       </text>
-      {scatter > 0 && (
-        <rect x={lo} y={y - 14} width={hi - lo} height="28" rx="14" className={`tp-scatter ${rotation}`} />
+      {(scatter > 0 || fast > slow) && (
+        <rect
+          x={lo - 14}
+          y={toY(slow) - 14}
+          width={hi - lo + 28}
+          height={toY(fast) - toY(slow) + 28}
+          rx="14"
+          className={`tp-scatter ${rotation}`}
+        />
       )}
       <circle cx={toX(shown)} cy={y} r="12" className={`tp-ball ${rotation}`} />
       <text x={toX(shown)} y={y + 4} className="tp-value">

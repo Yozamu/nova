@@ -1,4 +1,5 @@
-import { landing, spreadOut } from '../../domain/tableView';
+import { depthOf, landing, spreadOut } from '../../domain/tableView';
+import { spreadRange } from '../../domain/sequence';
 import type { Step } from '../../domain/types';
 
 const W = 300;
@@ -18,7 +19,8 @@ interface Props {
 /**
  * Every ball of the drill on one top view of the player's half (net at the top), numbered in
  * playing order and linked by a thin line, so the whole drill stays in sight while one ball is edited.
- * Variants are drawn as rings, the scatter as a band. Tap a ball to open its card.
+ * Variants are drawn as rings; the random spread as a zone (scatter across, speed variation in depth).
+ * Tap a ball to open its card.
  */
 export function TableOverview({ steps, leftHanded, open, label, onPick }: Props) {
   const toX = (f: number) => PAD + f * (W - 2 * PAD);
@@ -60,16 +62,22 @@ export function TableOverview({ steps, leftHanded, open, label, onPick }: Props)
             aria-label={String(i + 1)}
             onClick={() => onPick(i)}
           >
-            {s.scatter > 0 && (
-              <rect
-                x={pt.x - spread(s.scatter)}
-                y={pt.y - 9}
-                width={2 * spread(s.scatter)}
-                height="18"
-                rx="9"
-                className="to-scatter"
-              />
-            )}
+            {(s.scatter > 0 || (s.vary?.speed ?? 0) > 0) &&
+              (() => {
+                const [slow, fast] = spreadRange(s.variants[0]!.speed, s.vary?.speed ?? 0, 0, 10);
+                const top = toY(depthOf(slow)) - 9;
+                const bottom = toY(depthOf(fast)) + 9;
+                return (
+                  <rect
+                    x={pt.x - spread(s.scatter) - 9}
+                    y={top}
+                    width={2 * spread(s.scatter) + 18}
+                    height={bottom - top}
+                    rx="9"
+                    className="to-scatter"
+                  />
+                );
+              })()}
             {s.variants.slice(1).map((v, vi) => {
               const p = landing(v, leftHanded);
               return <circle key={vi} cx={toX(p.x)} cy={toY(p.y)} r="7" className="to-variant" />;
