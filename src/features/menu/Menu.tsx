@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 import { commitLibWithUndo, eraseAll, isNativeApp, updateSettings, useApp } from '../../app/store';
-import { openScreen } from '../../app/nav';
 import { exportBackup, exportCsvFile, exportHistoryCsv, importFile } from '../../app/dataActions';
 import { APP_VERSION } from '../../app/version';
 import { factoryDrill } from '../../domain/defaults';
@@ -11,12 +10,10 @@ import { confirmDialog } from '../../ui/dialogs';
 import {
   BackIcon,
   BluetoothIcon,
-  BulbIcon,
   CrosshairIcon,
   DatabaseIcon,
-  HistoryIcon,
+  HelpIcon,
   InfoIcon,
-  ListIcon,
   PaletteIcon,
   TargetIcon,
   TransferIcon,
@@ -84,31 +81,23 @@ export function Menu({ onClose }: { onClose(): void }) {
   };
 
   return (
-    <div className="screen" role="dialog" aria-modal aria-label={t('menu')}>
+    <div className="screen" role="dialog" aria-modal aria-label={t('settings')}>
       <header className="screen-header">
         <button className="icon-btn" aria-label={t('close')} onClick={onClose}>
           <BackIcon />
         </button>
-        <h2>{t('menu')}</h2>
+        <h2>{t('settings')}</h2>
       </header>
       <div className="container">
         <div className="menu-group">
-          <Item onClick={() => openScreen('programs')}>
-            <ListIcon />
-            <span className="grow">{t('programs')}</span>
-          </Item>
-          <Item onClick={() => openScreen('history')}>
-            <HistoryIcon />
-            <span className="grow">{t('history')}</span>
-          </Item>
           <Item
             onClick={() => {
               updateSettings({ seenTips: false });
               onClose();
             }}
           >
-            <BulbIcon />
-            <span className="grow">{t('tips')}</span>
+            <HelpIcon />
+            <span className="grow">{t('help')}</span>
           </Item>
         </div>
 

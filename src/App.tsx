@@ -24,7 +24,7 @@ import { Programs } from './features/programs/Programs';
 import { DialogHost } from './ui/dialogs';
 import { UpdateBanner } from './features/UpdateBanner';
 import { Tips } from './features/Tips';
-import { HistoryIcon, MenuIcon } from './ui/icons';
+import { HistoryIcon, SettingsIcon } from './ui/icons';
 import { installFileOpening } from './app/fileOpen';
 
 /** Opens content shared through a link (…/#drill=…), then clears the address. */
@@ -95,8 +95,8 @@ export function App() {
             <HistoryIcon />
           </button>
           <h1>{t('appTitle')}</h1>
-          <button className="icon-btn" aria-label={t('menu')} onClick={() => openScreen('menu')}>
-            <MenuIcon />
+          <button className="icon-btn" aria-label={t('settings')} onClick={() => openScreen('menu')}>
+            <SettingsIcon />
           </button>
         </header>
         <Home />
