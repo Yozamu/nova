@@ -82,6 +82,7 @@ const fr = {
   saveAs: 'Enregistrer sous',
   save: 'Enregistrer',
   saved: 'Exercice enregistré',
+  savedShort: 'Enregistré',
   cannotDeleteLast: 'Impossible de supprimer la dernière balle',
   unsavedChanges: 'Abandonner les modifications ?',
   discard: 'Abandonner',
@@ -122,7 +123,7 @@ const fr = {
   endUser: 'arrêté',
   endDisconnect: 'coupure',
   levelShort: 'N{n}',
-  passes: '{n} passages',
+  passes: '{n} passage[s]',
   // Menu
   menu: 'Menu',
   importExport: 'Import / export',
@@ -202,7 +203,7 @@ const fr = {
   addDrillToProgram: 'Ajouter un exercice',
   addFavorite: 'Ajouter aux favoris',
   addNote: 'Ajouter une note sur la séance',
-  ballsCount: '{n} balles',
+  ballsCount: '{n} balle[s]',
   byDay: 'Par jour',
   byDrill: 'Par exercice',
   calibration: 'Calibrage de la table',
@@ -225,8 +226,8 @@ const fr = {
   goalProgress: '{done} / {goal} balles cette semaine',
   heightOffsetHint: '− plus bas, + plus haut',
   heightShort: 'H',
-  importFolderSummary: 'Dossier « {name} » ({n} exercices)',
-  importProgramSummary: 'Programme « {name} » ({n} étapes)',
+  importFolderSummary: 'Dossier « {name} » ({n} exercice[s])',
+  importProgramSummary: 'Programme « {name} » ({n} étape[s])',
   intensity: 'Intensité',
   intensityHelp:
     'Accélère ou ralentit tous les exercices de la séance, dès le prochain passage. Les exercices enregistrés ne changent pas.',
@@ -242,7 +243,7 @@ const fr = {
   passesLeft: 'Passages restants',
   programCannotStart: 'Impossible de lancer ce programme',
   programDone: 'Programme terminé, bravo !',
-  programInfo: '{n} exercices · ≈ {time}',
+  programInfo: '{n} exercice[s] · ≈ {time}',
   programName: 'Nom du programme',
   programStep: '{n}/{total}',
   programs: 'Programmes',
@@ -268,7 +269,7 @@ const fr = {
   skipRest: 'Passer le repos',
   startNow: 'Démarrer',
   stopProgram: 'Arrêter le programme',
-  streakDays: '{n} jours d’affilée',
+  streakDays: '{n} jour[s] d’affilée',
   tapDrillToPlay: 'Touchez un exercice pour le lancer',
   thisWeekShort: 'Cette semaine',
   timesPlayed: '{n} fois',
@@ -363,6 +364,7 @@ const en: Record<MessageKey, string> = {
   saveAs: 'Save as',
   save: 'Save',
   saved: 'Drill saved',
+  savedShort: 'Saved',
   cannotDeleteLast: 'Cannot delete the last ball',
   unsavedChanges: 'Discard your changes?',
   discard: 'Discard',
@@ -401,7 +403,7 @@ const en: Record<MessageKey, string> = {
   endUser: 'stopped',
   endDisconnect: 'disconnected',
   levelShort: 'L{n}',
-  passes: '{n} passes',
+  passes: '{n} pass[es]',
   menu: 'Menu',
   importExport: 'Import / export',
   importDrill: 'Import a drill (link or QR)',
@@ -476,7 +478,7 @@ const en: Record<MessageKey, string> = {
   addDrillToProgram: 'Add a drill',
   addFavorite: 'Add to favorites',
   addNote: 'Add a note about the session',
-  ballsCount: '{n} balls',
+  ballsCount: '{n} ball[s]',
   byDay: 'By day',
   byDrill: 'By drill',
   calibration: 'Table calibration',
@@ -499,8 +501,8 @@ const en: Record<MessageKey, string> = {
   goalProgress: '{done} / {goal} balls this week',
   heightOffsetHint: '− lower, + higher',
   heightShort: 'H',
-  importFolderSummary: 'Folder “{name}” ({n} drills)',
-  importProgramSummary: 'Program “{name}” ({n} steps)',
+  importFolderSummary: 'Folder “{name}” ({n} drill[s])',
+  importProgramSummary: 'Program “{name}” ({n} step[s])',
   intensity: 'Intensity',
   intensityHelp:
     'Speeds up or slows down every drill of the session, from the next pass. Saved drills do not change.',
@@ -516,7 +518,7 @@ const en: Record<MessageKey, string> = {
   passesLeft: 'Passes left',
   programCannotStart: 'This program cannot start',
   programDone: 'Program finished, well done!',
-  programInfo: '{n} drills · ≈ {time}',
+  programInfo: '{n} drill[s] · ≈ {time}',
   programName: 'Program name',
   programStep: '{n}/{total}',
   programs: 'Programs',
@@ -541,10 +543,10 @@ const en: Record<MessageKey, string> = {
   skipRest: 'Skip rest',
   startNow: 'Start',
   stopProgram: 'Stop the program',
-  streakDays: '{n} days in a row',
+  streakDays: '{n} day[s] in a row',
   tapDrillToPlay: 'Tap a drill to play it',
   thisWeekShort: 'This week',
-  timesPlayed: '{n} times',
+  timesPlayed: '{n} time[s]',
   tooLongForQr: 'Too long for a QR code: send the link.',
   training: 'Training',
   undo: 'Undo',
@@ -564,8 +566,14 @@ export type Translate = (key: MessageKey, params?: Record<string, string | numbe
 export function translate(lang: Language): Translate {
   const dict = dictionaries[lang];
   return (key, params) => {
-    let text = dict[key] ?? fr[key];
+    let text: string = dict[key] ?? fr[key];
     if (params) for (const [k, v] of Object.entries(params)) text = text.replaceAll(`{${k}}`, String(v));
+    // "[s]" marks a plural ending, dropped when n is 1 (or 0 in French).
+    if (params && 'n' in params) {
+      const n = Number(String(params.n).replace(/[^\d.-]/g, ''));
+      const singular = lang === 'fr' ? Math.abs(n) < 2 : n === 1;
+      text = text.replace(/\[([^\]]*)\]/g, (_, ending: string) => (singular ? '' : ending));
+    }
     return text;
   };
 }

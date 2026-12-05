@@ -157,7 +157,7 @@ function ProgramEditor({ id }: { id: string }) {
     commitPrograms(
       all.some((p) => p.id === saved.id) ? all.map((p) => (p.id === saved.id ? saved : p)) : [...all, saved],
     );
-    toast(t('saved'));
+    toast(t('savedShort'));
     close();
   };
 
