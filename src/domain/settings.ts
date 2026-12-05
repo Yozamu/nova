@@ -1,0 +1,63 @@
+import type { RunMode } from './runner';
+import type { Level } from './types';
+
+export const THEMES = ['standard', 'ocean', 'forest', 'night'] as const;
+export type Theme = (typeof THEMES)[number];
+export type Language = 'fr' | 'en';
+
+export interface Settings {
+  theme: Theme;
+  language: Language;
+  level: Level;
+  mode: RunMode;
+  reps: number;
+  timeSeconds: number;
+  pauseSeconds: number;
+  countdownSeconds: number;
+  /** Beeps during the countdown and at the end of a drill. */
+  sound: boolean;
+  /** Spoken countdown ("3, 2, 1, go"). */
+  voice: boolean;
+  vibration: boolean;
+  /** Reconnect to the last robot automatically when the app opens (Android app). */
+  autoReconnect: boolean;
+  activeFolderId: string;
+  lastPlayedDrillId: string | null;
+  lastDeviceId: string | null;
+  lastDeviceName: string | null;
+  /** Statistics count history from this date (the "reset statistics" button moves it). */
+  statsSince: string | null;
+  showDebugLog: boolean;
+  /** Use the built-in simulated robot instead of Bluetooth. */
+  demoMode: boolean;
+}
+
+export function defaultLanguage(): Language {
+  const lang = typeof navigator !== 'undefined' ? navigator.language : 'fr';
+  return lang?.toLowerCase().startsWith('fr') ? 'fr' : 'en';
+}
+
+export const defaultSettings = (): Settings => ({
+  theme: 'standard',
+  language: defaultLanguage(),
+  level: 1,
+  mode: 'reps',
+  reps: 10,
+  timeSeconds: 60,
+  pauseSeconds: 0,
+  countdownSeconds: 5,
+  sound: true,
+  voice: false,
+  vibration: true,
+  autoReconnect: true,
+  activeFolderId: 'basic',
+  lastPlayedDrillId: null,
+  lastDeviceId: null,
+  lastDeviceName: null,
+  statsSince: null,
+  showDebugLog: false,
+  demoMode: false,
+});
+
+export const COUNTDOWN_MAX = 5;
+export const PAUSE_MAX = 5;

@@ -1,1 +1,15 @@
 .DS_Store
+node_modules/
+dist/
+dev-dist/
+coverage/
+*.log
+.vite/
+# Android build outputs (the android/ project itself is versioned)
+android/app/build/
+android/build/
+android/.gradle/
+android/local.properties
+android/app/release/
+*.keystore
+*.jks
