@@ -1,6 +1,6 @@
 import type { WireBall } from '../protocol/packets';
 import { bpmToFreq, clamp, freqToBpm, fromRpm, maxSpinFor, toRpm } from '../protocol/physics';
-import type { Ball, Drill, Level, Step } from './types';
+import { VARY_MAX, type Ball, type Drill, type Level, type Step, type Vary } from './types';
 
 export function ballToWire(ball: Ball): WireBall {
   const rpm = ball.exact ?? toRpm(ball.speed, ball.spin, ball.rotation);
@@ -55,14 +55,29 @@ export function normalizeBall(b: Ball): Ball {
 
 export const maxScatterFor = (drop: number) => 10 - Math.abs(drop);
 
+/** Clamps a variation to its limits; undefined when nothing varies. */
+export function normalizeVary(v: Vary | undefined): Vary | undefined {
+  if (!v) return undefined;
+  const out: Vary = {
+    height: clamp(Math.round(v.height), 0, VARY_MAX.height),
+    speed: clamp(roundHalf(v.speed), 0, VARY_MAX.speed),
+    spin: clamp(roundHalf(v.spin), 0, VARY_MAX.spin),
+    bpm: clamp(Math.round(v.bpm), 0, VARY_MAX.bpm),
+  };
+  return out.height || out.speed || out.spin || out.bpm ? out : undefined;
+}
+
 export function normalizeStep(s: Step): Step {
   const variants = s.variants.map(normalizeBall);
   const firstDrop = variants[0]?.drop ?? 0;
-  return {
+  const out: Step = {
     active: s.active,
     scatter: clamp(s.scatter, 0, maxScatterFor(firstDrop)),
     variants,
   };
+  const vary = normalizeVary(s.vary);
+  if (vary) out.vary = vary;
+  return out;
 }
 
 export const roundHalf = (v: number) => Math.round(v * 2) / 2;

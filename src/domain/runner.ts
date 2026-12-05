@@ -1,6 +1,6 @@
 import { encodeSequence } from '../protocol/packets';
 import { buildSequence, hasActiveSteps, type PassBall, type RandomFn } from './sequence';
-import type { Adjust } from './adjust';
+import { forPass, type Adjust } from './adjust';
 import type { Level, Step } from './types';
 
 export type RunMode = 'reps' | 'time';
@@ -253,11 +253,13 @@ export class DrillRunner {
     } else {
       this.passesStarted++;
     }
+    const adjust = this.deps.getAdjust?.();
     const { balls, played, ballsThrown } = buildSequence(
       this.steps,
       this.shuffle,
       this.deps.random ?? Math.random,
-      this.deps.getAdjust?.(),
+      // The progression starts from the second pass; the editor's test loop is never ramped.
+      adjust && forPass(adjust, this.snap.test ? 0 : this.passesStarted - 1),
     );
     this.update({
       pass: this.passesStarted,

@@ -171,6 +171,69 @@
   flex-direction: column;
   gap: 10px;
 }
+/* Two sliders per row (ball settings, random variation, session intensity). */
+.slider-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 18px;
+  align-items: start;
+}
+.slider-pair .slider-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.slider-pair .slider-value {
+  font-size: 0.95rem;
+  white-space: nowrap;
+}
+.sheet-section {
+  margin-top: 6px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-light);
+}
+.vary {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 12px 12px;
+  padding: 8px 12px;
+  border: 1px dashed var(--border);
+  border-radius: 12px;
+}
+.vary.open {
+  padding-bottom: 12px;
+}
+.vary-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  text-align: left;
+}
+.vary-head svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--text-light);
+}
+.vary-head .slider-label {
+  flex: none;
+}
+.vary-summary {
+  flex: 1;
+  min-width: 0;
+  text-align: right;
+  font-size: 0.78rem;
+  color: var(--text-light);
+}
+.vary-summary.on {
+  color: var(--primary);
+  font-weight: 700;
+}
 .trajectory {
   width: 100%;
   height: auto;

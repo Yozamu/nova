@@ -10,11 +10,12 @@ import {
   useApp,
 } from '../../app/store';
 import { useBack } from '../../app/back';
-import { isMultiLevel, makeLevels, maxScatterFor, newStep } from '../../domain/ball';
+import { isMultiLevel, makeLevels, maxScatterFor, newStep, normalizeVary } from '../../domain/ball';
+import { hasVary } from '../../domain/sequence';
 import { cleanName, createDrill, deleteDrill, isModifiedFactory, saveDrill } from '../../domain/library';
 import { factoryDrill } from '../../domain/defaults';
 import { displayName } from '../../domain/names';
-import type { Ball, Drill, Step } from '../../domain/types';
+import { NO_VARY, VARY_MAX, type Ball, type Drill, type Step, type Vary } from '../../domain/types';
 import { maxSpinFor } from '../../protocol/physics';
 import { useT, type Translate } from '../../i18n';
 import { chooseDialog, confirmDialog, promptDialog } from '../../ui/dialogs';
@@ -342,6 +343,14 @@ function EditorScreen({ original }: { original: Drill }) {
                   return s;
                 })
               }
+              onVary={(patch) =>
+                setSteps((s) => {
+                  const vary = normalizeVary({ ...NO_VARY, ...s[si]!.vary, ...patch });
+                  if (vary) s[si]!.vary = vary;
+                  else delete s[si]!.vary;
+                  return s;
+                })
+              }
               onDuplicate={() => {
                 setSteps((s) => {
                   s.splice(si + 1, 0, clone(s[si]!));
@@ -432,6 +441,7 @@ interface StepProps {
   onBall(vi: number, patch: Partial<Ball>): void;
   onToggle(): void;
   onScatter(v: number): void;
+  onVary(patch: Partial<Vary>): void;
   onDuplicate(): void;
   onAddVariant(vi: number): void;
   onDelete(vi: number): void;
@@ -460,6 +470,7 @@ function StepCard(p: StepProps) {
               {side} · {ballSummary(t, first)}
               {step.variants.length > 1 && ` · +${step.variants.length - 1} ${t('variantsShort')}`}
               {step.scatter > 0 && ` · ±${step.scatter}`}
+              {hasVary(step.vary) && ` · ${t('variesShort')}`}
             </span>
           )}
           <ChevronIcon open={open} />
@@ -510,52 +521,43 @@ function StepCard(p: StepProps) {
               />
               <div className="slider-help">{t('placementHelp')}</div>
               <Trajectory ball={b} label={t('trajectoryLabel')} />
-              <Slider
-                label={t('speed')}
-                value={b.speed}
-                min={0}
-                max={10}
-                step={0.5}
-                onChange={(speed) => p.onBall(vi, { speed })}
-              />
-              <Slider
-                label={t('spinWithMax', { n: maxSpinFor(b.speed) })}
-                value={b.spin}
-                min={0}
-                max={10}
-                step={0.5}
-                tone={b.rotation === 'back' ? 'back' : 'top'}
-                onChange={(spin) => p.onBall(vi, { spin: Math.min(spin, maxSpinFor(b.speed)) })}
-              />
-              <Slider
-                label={t('height')}
-                value={b.height}
-                min={-50}
-                max={100}
-                step={1}
-                onChange={(height) => p.onBall(vi, { height })}
-              />
-              <Slider
-                label={t('cadence')}
-                value={b.bpm}
-                min={30}
-                max={90}
-                step={1}
-                format={(v) => t('bpmValue', { n: v })}
-                onChange={(bpm) => p.onBall(vi, { bpm })}
-              />
-              {vi === 0 && (
+              <div className="slider-pair">
                 <Slider
-                  label={t('scatter')}
-                  value={step.scatter}
+                  label={t('speed')}
+                  value={b.speed}
                   min={0}
-                  max={Math.max(0.5, maxScatterFor(first.drop))}
+                  max={10}
                   step={0.5}
-                  format={(v) => `±${v}`}
-                  help={t('scatterHelp')}
-                  onChange={(v) => p.onScatter(Math.min(v, maxScatterFor(first.drop)))}
+                  onChange={(speed) => p.onBall(vi, { speed })}
                 />
-              )}
+                <Slider
+                  label={t('spin')}
+                  value={b.spin}
+                  min={0}
+                  max={10}
+                  step={0.5}
+                  tone={b.rotation === 'back' ? 'back' : 'top'}
+                  help={t('spinMax', { n: maxSpinFor(b.speed) })}
+                  onChange={(spin) => p.onBall(vi, { spin: Math.min(spin, maxSpinFor(b.speed)) })}
+                />
+                <Slider
+                  label={t('height')}
+                  value={b.height}
+                  min={-50}
+                  max={100}
+                  step={1}
+                  onChange={(height) => p.onBall(vi, { height })}
+                />
+                <Slider
+                  label={t('cadence')}
+                  value={b.bpm}
+                  min={30}
+                  max={90}
+                  step={1}
+                  format={(v) => t('bpmCompact', { n: v })}
+                  onChange={(bpm) => p.onBall(vi, { bpm })}
+                />
+              </div>
               <div className="setting-row">
                 <span>
                   <span className="slider-label">{t('repsOfBall')}</span>
@@ -605,8 +607,101 @@ function StepCard(p: StepProps) {
               </div>
             </div>
           ))}
+          <VaryPanel t={t} step={step} onScatter={p.onScatter} onVary={p.onVary} />
         </>
       )}
     </section>
+  );
+}
+
+/** "Placement ±1 · Length ±5", or "none". */
+function varySummary(t: Translate, step: Step): string {
+  const v = step.vary ?? NO_VARY;
+  const parts: string[] = [];
+  if (step.scatter > 0) parts.push(`${t('placement')} ±${step.scatter}`);
+  if (v.height > 0) parts.push(`${t('varyLength')} ±${v.height}`);
+  if (v.speed > 0) parts.push(`${t('speed')} ±${v.speed}`);
+  if (v.spin > 0) parts.push(`${t('spin')} ±${v.spin}`);
+  if (v.bpm > 0) parts.push(`${t('cadence')} ±${v.bpm}`);
+  return parts.length ? parts.join(' · ') : t('varyNone');
+}
+
+/** Random spread of the ball, folded by default: shared by all the variants of the step. */
+function VaryPanel({
+  t,
+  step,
+  onScatter,
+  onVary,
+}: {
+  t: Translate;
+  step: Step;
+  onScatter(v: number): void;
+  onVary(patch: Partial<Vary>): void;
+}) {
+  const [open, setOpen] = useState(false);
+  const first = step.variants[0]!;
+  const v = step.vary ?? NO_VARY;
+  const pm = (n: number) => `±${n}`;
+  const active = step.scatter > 0 || hasVary(step.vary);
+  return (
+    <div className={`vary${open ? ' open' : ''}`}>
+      <button className="vary-head" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+        <span className="slider-label">{t('varyTitle')}</span>
+        <span className={`vary-summary ellipsis${active ? ' on' : ''}`}>{!open && varySummary(t, step)}</span>
+        <ChevronIcon open={open} />
+      </button>
+      {open && (
+        <>
+          <div className="slider-pair">
+            <Slider
+              label={t('placement')}
+              value={step.scatter}
+              min={0}
+              max={Math.max(0.5, maxScatterFor(first.drop))}
+              step={0.5}
+              format={pm}
+              onChange={(x) => onScatter(Math.min(x, maxScatterFor(first.drop)))}
+            />
+            <Slider
+              label={t('varyLength')}
+              value={v.height}
+              min={0}
+              max={VARY_MAX.height}
+              step={1}
+              format={pm}
+              onChange={(height) => onVary({ height })}
+            />
+            <Slider
+              label={t('speed')}
+              value={v.speed}
+              min={0}
+              max={VARY_MAX.speed}
+              step={0.5}
+              format={pm}
+              onChange={(speed) => onVary({ speed })}
+            />
+            <Slider
+              label={t('spin')}
+              value={v.spin}
+              min={0}
+              max={VARY_MAX.spin}
+              step={0.5}
+              format={pm}
+              onChange={(spin) => onVary({ spin })}
+            />
+            <Slider
+              label={t('cadence')}
+              value={v.bpm}
+              min={0}
+              max={VARY_MAX.bpm}
+              step={1}
+              format={pm}
+              onChange={(bpm) => onVary({ bpm })}
+            />
+          </div>
+          <div className="slider-help">{t('varyHelp')}</div>
+        </>
+      )}
+    </div>
   );
 }

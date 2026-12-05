@@ -33,6 +33,10 @@ export interface Settings {
   /** Intensity of the session, in % of the drill's speed and rhythm (-30..+30). */
   speedPct: number;
   bpmPct: number;
+  /** Spin of every ball, in % (-50..+30), capped by the maximum spin for the ball's speed. */
+  spinPct: number;
+  /** Progression: + this % of speed and rhythm at each pass (0..5), up to +30 %. */
+  rampPct: number;
   /** Table calibration, added to every ball (height -20..20, drop -3..3). */
   heightOffset: number;
   dropOffset: number;
@@ -72,6 +76,8 @@ export const defaultSettings = (): Settings => ({
   demoMode: false,
   speedPct: 0,
   bpmPct: 0,
+  spinPct: 0,
+  rampPct: 0,
   heightOffset: 0,
   dropOffset: 0,
   leftHanded: false,
@@ -82,3 +88,6 @@ export const defaultSettings = (): Settings => ({
 
 export const COUNTDOWN_MAX = 5;
 export const PAUSE_MAX = 5;
+export const SPIN_PCT_MIN = -50;
+export const SPIN_PCT_MAX = 30;
+export const RAMP_PCT_MAX = 5;

@@ -21,8 +21,28 @@ export interface Step {
   active: boolean;
   /** Random spread of the drop point (± value, 0.5 steps). */
   scatter: number;
+  /** Random spread of the other settings, drawn on each pass (absent = no variation). */
+  vary?: Vary;
   variants: Ball[];
 }
+
+/**
+ * ± spread of a ball's settings. Every drawn value stays inside the editor's limits (speed 0–10,
+ * spin up to the maximum for the drawn speed, height -50..100, 30–90 balls/min).
+ */
+export interface Vary {
+  /** Length: ± height points (steps of 1). */
+  height: number;
+  /** ± speed (0.5 steps). */
+  speed: number;
+  /** ± spin (0.5 steps). */
+  spin: number;
+  /** Rhythm: ± balls per minute (steps of 1). */
+  bpm: number;
+}
+
+export const NO_VARY: Vary = { height: 0, speed: 0, spin: 0, bpm: 0 };
+export const VARY_MAX: Vary = { height: 20, speed: 2, spin: 2, bpm: 15 };
 
 export type Level = 1 | 2 | 3;
 export const LEVELS: readonly Level[] = [1, 2, 3];

@@ -214,6 +214,20 @@ export const PulseIcon = () => (
     <polyline points="2 12 6 12 9 5 15 19 18 12 22 12" />
   </svg>
 );
+/** Spin of the ball. */
+export const SpinIcon = () => (
+  <svg {...base}>
+    <path d="M20 12a8 8 0 1 1-2.34-5.66" />
+    <polyline points="20 4 20 9 15 9" />
+  </svg>
+);
+/** Progression over the session. */
+export const TrendIcon = () => (
+  <svg {...base}>
+    <polyline points="3 17 9 11 13 15 21 7" />
+    <polyline points="15 7 21 7 21 13" />
+  </svg>
+);
 export const TransferIcon = () => (
   <svg {...base}>
     <polyline points="17 3 21 7 17 11" />

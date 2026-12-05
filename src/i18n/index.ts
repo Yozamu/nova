@@ -367,6 +367,20 @@ const fr = {
   tips: 'Astuces',
   trajectoryLabel: 'Trajectoire vue de côté (indicative)',
   weekBalls: '{n} balles cette semaine',
+  bpmCompact: '{n}/min',
+  intensitySpin: 'Intensité rotation',
+  rampLabel: 'Progression',
+  rampOff: 'non',
+  rampValue: '+{n} %/passage',
+  rampHelp:
+    'Vitesse et cadence montent de ce % à chaque passage, jusqu’à +30 %. La rotation reste toujours sous le maximum de la vitesse.',
+  spinMax: 'max {n} à cette vitesse',
+  variesShort: 'varie',
+  varyHelp:
+    'Tirée au hasard à chaque passage, sans jamais sortir des limites de l’éditeur. Les répétitions d’une balle partagent le même tirage.',
+  varyLength: 'Longueur',
+  varyNone: 'aucune',
+  varyTitle: 'Variation aléatoire',
   welcome: 'Bienvenue !',
 } as const;
 
@@ -724,6 +738,20 @@ const en: Record<MessageKey, string> = {
   tips: 'Tips',
   trajectoryLabel: 'Side view of the path (indicative)',
   weekBalls: '{n} balls this week',
+  bpmCompact: '{n}/min',
+  intensitySpin: 'Spin intensity',
+  rampLabel: 'Progression',
+  rampOff: 'off',
+  rampValue: '+{n} %/pass',
+  rampHelp:
+    'Speed and rhythm go up by this % at each pass, up to +30 %. The spin always stays below the maximum for the speed.',
+  spinMax: 'max {n} at this speed',
+  variesShort: 'varies',
+  varyHelp:
+    'Drawn at random on each pass, never beyond the editor limits. The repetitions of a ball share the same draw.',
+  varyLength: 'Length',
+  varyNone: 'none',
+  varyTitle: 'Random variation',
   welcome: 'Welcome!',
 };
 

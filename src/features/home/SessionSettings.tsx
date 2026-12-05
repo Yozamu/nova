@@ -3,7 +3,17 @@ import { updateSettings, useApp } from '../../app/store';
 import { setIntensityOpen } from '../../app/nav';
 import { useT, type Translate } from '../../i18n';
 import { Slider } from '../../ui/Slider';
-import { ClockIcon, GaugeIcon, LevelIcon, PauseIcon, PulseIcon, RepeatIcon, TuneIcon } from '../../ui/icons';
+import {
+  ClockIcon,
+  GaugeIcon,
+  LevelIcon,
+  PauseIcon,
+  PulseIcon,
+  RepeatIcon,
+  SpinIcon,
+  TrendIcon,
+  TuneIcon,
+} from '../../ui/icons';
 
 export const fmtPct = (v: number) => (v > 0 ? `+${v}%` : `${v}%`);
 
@@ -72,6 +82,12 @@ export function SessionSettings({ showLevels }: { showLevels: boolean }) {
       : []),
     ...(s.bpmPct
       ? [{ key: 'bpm', icon: <PulseIcon />, text: fmtPct(s.bpmPct), label: t('intensityBpm') }]
+      : []),
+    ...(s.spinPct
+      ? [{ key: 'spin', icon: <SpinIcon />, text: fmtPct(s.spinPct), label: t('intensitySpin') }]
+      : []),
+    ...(s.rampPct
+      ? [{ key: 'ramp', icon: <TrendIcon />, text: t('rampValue', { n: s.rampPct }), label: t('rampLabel') }]
       : []),
   ];
   return (

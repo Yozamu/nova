@@ -17,6 +17,7 @@ export const ballSchema = z.object({
 export const stepSchema = z.object({
   active: z.boolean(),
   scatter: num,
+  vary: z.object({ height: num, speed: num, spin: num, bpm: num }).optional(),
   variants: z.array(ballSchema).min(1),
 });
 
@@ -58,6 +59,8 @@ export const settingsSchema = z.object({
   demoMode: z.boolean(),
   speedPct: num,
   bpmPct: num,
+  spinPct: num,
+  rampPct: num,
   heightOffset: num,
   dropOffset: num,
   leftHanded: z.boolean(),

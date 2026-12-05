@@ -28,7 +28,10 @@ export function matchesSearch(drill: Drill, search: Search, level: Level, lang: 
     if (f === 'back' && !balls.some((b) => b.rotation === 'back')) return false;
     if (f === 'left' && !balls.some((b) => b.drop < -2)) return false;
     if (f === 'right' && !balls.some((b) => b.drop > 2)) return false;
-    if (f === 'random' && !(drill.shuffle || steps.some((s) => s.variants.length > 1 || s.scatter > 0)))
+    if (
+      f === 'random' &&
+      !(drill.shuffle || steps.some((s) => s.variants.length > 1 || s.scatter > 0 || !!s.vary))
+    )
       return false;
   }
   return true;

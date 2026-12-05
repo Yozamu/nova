@@ -34,6 +34,15 @@ export function maxSpinFor(speed: number): number {
   return SPIN_LIMITS[speed.toString()] ?? 10;
 }
 
+/**
+ * Maximum spin for any speed, also between two 0.5 steps (a speed scaled by the intensity): the lower
+ * limit of the two neighbouring steps, so a computed ball never goes beyond what the editor allows.
+ */
+export function safeMaxSpin(speed: number): number {
+  const s = clamp(speed, 0, 10);
+  return Math.min(maxSpinFor(Math.floor(s * 2) / 2), maxSpinFor(Math.ceil(s * 2) / 2));
+}
+
 /** Speed/spin/rotation (UI values) → motor RPMs, exactly as the original app computes them. */
 export function toRpm(speed: number, spin: number, rotation: Rotation): { top: number; bottom: number } {
   const base = 970 + 630.5 * speed;

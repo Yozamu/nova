@@ -121,6 +121,8 @@ export function currentAdjust(): Adjust {
   return {
     speedPct: s.speedPct,
     bpmPct: s.bpmPct,
+    spinPct: s.spinPct,
+    rampPct: s.rampPct,
     heightOffset: s.heightOffset,
     dropOffset: s.dropOffset,
     mirror: s.leftHanded,
