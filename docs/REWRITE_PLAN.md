@@ -1,7 +1,18 @@
 # Plan de refonte — Nova Drill Control
 
 > Fork : `Yozamu/nova` (origin) · original : `olanga/nova` (upstream, consulté pour reporter ses changements à la main).
-> Statut : **proposition, à valider**.
+> Statut : **phases 0 à 6 réalisées** sur la branche `rewrite` (décembre 2026). Reste : l'essai avec le robot
+> ([TEST_ROBOT.md](TEST_ROBOT.md)), puis la fusion dans `main`.
+
+### Écarts par rapport au plan initial
+
+- Les exercices perso ont un seul niveau (le même pour 1/2/3) : c'est ce qui corrige le bug de l'exercice vide.
+  Un exercice partagé ou importé garde ses trois niveaux s'il en a.
+- Les valeurs exactes des presets d'usine (tr/min, fréquence) sont conservées tant que la balle n'est pas
+  modifiée : un exercice d'usine ouvert puis enregistré sans changement reste identique à l'original.
+- Le dossier « Custom A/B/C » reste créé par défaut ; on peut en ajouter, renommer, supprimer (vides).
+- Les liens de partage ouvrent l'app web ; dans l'app Android on les importe en collant le lien ou en scannant
+  le QR code (pas de lien profond, qui demanderait un domaine à soi).
 
 ## 1. Objectifs et décisions actées
 

@@ -118,4 +118,21 @@ A;2;push 1;3545;2177;0;6;33;1
     expect(added).toBe(1);
     expect(skippedLines).toBe(1);
   });
+
+  it('exports a CSV the original app imports with identical robot bytes', () => {
+    const { lib } = importCsv(buildLibrary([], null), SAMPLE);
+    legacyState.importCustomDrills(exportCsv(lib));
+    for (const folderId of ['custom-a', 'custom-b', 'custom-c']) {
+      const legacyList = legacyState.userCustomDrills[folderId] as { name: string; key: string }[];
+      const ids = lib.folders.find((f) => f.id === folderId)!.drillIds;
+      expect(legacyList.map((d) => d.name)).toEqual(ids.map((id) => lib.drills[id]!.name));
+      ids.forEach((id, i) => {
+        const legacySteps = legacyState.currentDrills[legacyList[i]!.key][1] as number[][][];
+        const mine = lib.drills[id]!.levels[0]!;
+        expect(legacySteps.map((st) => st.map((b) => toHex(legacyBt.packBall(...b.slice(0, 6)))))).toEqual(
+          mine.map((st) => st.variants.map((v) => toHex(encodeBall(ballToWire(v))))),
+        );
+      });
+    }
+  });
 });
