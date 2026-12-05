@@ -52,8 +52,10 @@ export const settingsSchema = z.object({
   activeFolderId: z.string(),
   lastPlayedDrillId: z.string().nullable(),
   lastDeviceId: z.string().nullable(),
+  lastDeviceName: z.string().nullable(),
   statsSince: z.string().nullable(),
   showDebugLog: z.boolean(),
+  demoMode: z.boolean(),
 });
 
 export const historyEntrySchema = z.object({

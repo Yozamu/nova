@@ -99,6 +99,12 @@ export function updateDrillSteps(
   return { ...lib, drills: { ...lib.drills, [id]: { ...drill, levels, shuffle, updatedAt: now() } } };
 }
 
+/** Replaces a drill after editing (steps normalized). */
+export function saveDrill(lib: Library, drill: Drill): Library {
+  const levels = drill.levels.map((l) => l.map(normalizeStep));
+  return { ...lib, drills: { ...lib.drills, [drill.id]: { ...drill, levels, updatedAt: now() } } };
+}
+
 export function renameDrill(lib: Library, id: string, name: string): Library {
   const drill = lib.drills[id];
   if (!drill) return lib;

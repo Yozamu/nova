@@ -24,9 +24,12 @@ export interface Settings {
   activeFolderId: string;
   lastPlayedDrillId: string | null;
   lastDeviceId: string | null;
+  lastDeviceName: string | null;
   /** Statistics count history from this date (the "reset statistics" button moves it). */
   statsSince: string | null;
   showDebugLog: boolean;
+  /** Use the built-in simulated robot instead of Bluetooth. */
+  demoMode: boolean;
 }
 
 export function defaultLanguage(): Language {
@@ -50,8 +53,10 @@ export const defaultSettings = (): Settings => ({
   activeFolderId: 'basic',
   lastPlayedDrillId: null,
   lastDeviceId: null,
+  lastDeviceName: null,
   statsSince: null,
   showDebugLog: false,
+  demoMode: false,
 });
 
 export const COUNTDOWN_MAX = 5;

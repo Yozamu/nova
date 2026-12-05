@@ -33,11 +33,14 @@ export function ballFromWire(w: Omit<WireBall, 'reps'> & { reps: number }): Ball
   return ball;
 }
 
-/** Applies the editor's limits, like the original "Save" button does (exact values are dropped). */
+/**
+ * Applies the editor's limits, like the original "Save" button does. Exact factory values are kept:
+ * the editor removes them from a ball as soon as that ball is changed.
+ */
 export function normalizeBall(b: Ball): Ball {
   const speed = clamp(b.speed, 0, 10);
   const spin = clamp(b.spin, 0, maxSpinFor(speed));
-  return {
+  const out: Ball = {
     speed,
     spin,
     rotation: b.rotation,
@@ -46,6 +49,8 @@ export function normalizeBall(b: Ball): Ball {
     bpm: clamp(b.bpm, 30, 90),
     reps: clamp(Math.round(b.reps), 1, 200),
   };
+  if (b.exact) out.exact = b.exact;
+  return out;
 }
 
 export const maxScatterFor = (drop: number) => 10 - Math.abs(drop);
