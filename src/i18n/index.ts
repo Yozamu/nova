@@ -195,6 +195,8 @@ const fr = {
   secondsShort: '{n} s',
   minutesShort: '{n} min',
   hoursShort: '{h} h {m}',
+  updateAvailable: 'Nouvelle version disponible',
+  reload: 'Recharger',
 } as const;
 
 export type MessageKey = keyof typeof fr;
@@ -381,6 +383,8 @@ const en: Record<MessageKey, string> = {
   secondsShort: '{n} s',
   minutesShort: '{n} min',
   hoursShort: '{h} h {m}',
+  updateAvailable: 'New version available',
+  reload: 'Reload',
 };
 
 const dictionaries: Record<Language, Record<MessageKey, string>> = { fr, en };

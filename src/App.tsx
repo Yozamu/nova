@@ -15,6 +15,7 @@ import { ImportDialog } from './features/share/ImportDialog';
 import { Menu } from './features/menu/Menu';
 import { History } from './features/history/History';
 import { DialogHost } from './ui/dialogs';
+import { UpdateBanner } from './features/UpdateBanner';
 import { HistoryIcon, MenuIcon } from './ui/icons';
 
 /** Opens a drill shared through a link (…/#drill=…), then clears the address. */
@@ -77,6 +78,7 @@ export function App() {
       <SessionSummary />
       <DialogHost />
       <Toast />
+      <UpdateBanner />
     </>
   );
 }
