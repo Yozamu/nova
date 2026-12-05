@@ -1,8 +1,8 @@
 # Plan de refonte — Nova Drill Control
 
 > Fork : `Yozamu/nova` (origin) · original : `olanga/nova` (upstream, consulté pour reporter ses changements à la main).
-> Statut : **phases 0 à 6 réalisées** sur la branche `rewrite` (décembre 2026). Reste : l'essai avec le robot
-> ([TEST_ROBOT.md](TEST_ROBOT.md)), puis la fusion dans `main`.
+> Statut : **phases 0 à 6 réalisées** et fusionnées dans `main` (5 décembre 2026, PR #1). Reste : l'essai avec le
+> robot ([TEST_ROBOT.md](TEST_ROBOT.md)) et les corrections qui en sortiront.
 
 ### Écarts par rapport au plan initial
 
