@@ -22,6 +22,7 @@ import { History } from './features/history/History';
 import { Programs } from './features/programs/Programs';
 import { DialogHost } from './ui/dialogs';
 import { UpdateBanner } from './features/UpdateBanner';
+import { Tips } from './features/Tips';
 import { HistoryIcon, MenuIcon } from './ui/icons';
 import { installFileOpening } from './app/fileOpen';
 
@@ -105,6 +106,7 @@ export function App() {
       <ShareDialog />
       <ImportDialog />
       <SessionSummary />
+      <Tips />
       <DialogHost />
       <Toast />
       <UpdateBanner />

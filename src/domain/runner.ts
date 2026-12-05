@@ -1,5 +1,5 @@
 import { encodeSequence } from '../protocol/packets';
-import { buildSequence, hasActiveSteps, type RandomFn } from './sequence';
+import { buildSequence, hasActiveSteps, type PassBall, type RandomFn } from './sequence';
 import type { Adjust } from './adjust';
 import type { Level, Step } from './types';
 
@@ -32,6 +32,10 @@ export interface RunSnapshot {
   /** Total passes or seconds, for the progress ring. */
   total: number;
   ballsThrown: number;
+  /** Number of the pass being played (1-based, 0 before the first). */
+  pass: number;
+  /** Balls of the current pass, in the order drawn. */
+  played: PassBall[];
 }
 
 export type EndReason = 'completed' | 'user' | 'disconnect';
@@ -73,6 +77,8 @@ const IDLE: RunSnapshot = {
   remaining: 0,
   total: 0,
   ballsThrown: 0,
+  pass: 0,
+  played: [],
 };
 
 /** Delay between "GO" and the first ball, as in the original app. */
@@ -247,13 +253,17 @@ export class DrillRunner {
     } else {
       this.passesStarted++;
     }
-    const { balls, ballsThrown } = buildSequence(
+    const { balls, played, ballsThrown } = buildSequence(
       this.steps,
       this.shuffle,
       this.deps.random ?? Math.random,
       this.deps.getAdjust?.(),
     );
-    if (!this.snap.test) this.update({ ballsThrown: this.snap.ballsThrown + ballsThrown });
+    this.update({
+      pass: this.passesStarted,
+      played,
+      ballsThrown: this.snap.test ? this.snap.ballsThrown : this.snap.ballsThrown + ballsThrown,
+    });
     try {
       await this.deps.send(encodeSequence(balls));
     } catch (e) {

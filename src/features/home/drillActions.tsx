@@ -27,6 +27,7 @@ import { chooseDialog, confirmDialog, promptDialog } from '../../ui/dialogs';
 import { openShare } from '../share/shareState';
 import { stepsForLevel } from '../../domain/ball';
 import { isVirtual } from './virtualFolders';
+import { folderDisplayName } from './folderName';
 
 export const nameValidator = (t: Translate) => (v: string) => (cleanName(v) ? null : t('invalidName'));
 
@@ -83,7 +84,7 @@ export async function drillActions(drillId: string, t: Translate) {
         title: t('moveTo'),
         options: lib.folders
           .filter((f) => !f.builtIn && f.id !== current?.id)
-          .map((f) => ({ value: f.id, label: f.name })),
+          .map((f) => ({ value: f.id, label: folderDisplayName(f, t) })),
       });
       if (!to) return;
       const target = lib.folders.find((f) => f.id === to)!;
@@ -114,7 +115,7 @@ export async function folderActions(t: Translate) {
     { value: 'programs', label: t('programs') },
     ...(folder && !folder.builtIn ? [{ value: 'delete', label: t('deleteFolder'), danger: true }] : []),
   ];
-  const choice = await chooseDialog({ title: folder?.name ?? t('folders'), options });
+  const choice = await chooseDialog({ title: folder ? folderDisplayName(folder, t) : t('folders'), options });
   const validate = (v: string) => (cleanName(v) ? null : t('invalidName'));
   switch (choice) {
     case 'new':

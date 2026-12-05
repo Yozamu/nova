@@ -8,6 +8,7 @@ import { decodeShare } from '../../domain/share';
 import { useT } from '../../i18n';
 import { canScanQr, scanQr } from '../../platform';
 import { QrIcon } from '../../ui/icons';
+import { folderDisplayName } from '../home/folderName';
 
 const useImportUi = create<{ open: boolean }>(() => ({ open: false }));
 export const openImportDialog = () => useImportUi.setState({ open: true });
@@ -119,7 +120,7 @@ export function ImportDialog() {
                 <select value={folderId} onChange={(e) => setFolderId(e.target.value)}>
                   {folders.map((f) => (
                     <option key={f.id} value={f.id}>
-                      {f.name}
+                      {folderDisplayName(f, t)}
                     </option>
                   ))}
                 </select>

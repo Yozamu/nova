@@ -15,14 +15,20 @@ app is kept in [`legacy/`](legacy/) as a reference and as the test oracle for th
   one-tap "play again"; Android back button and browser back close the open screen instead of leaving
 - Factory drills (Basic / Combined / Complex, 3 levels, French names) and your own drills in folders;
   favorites and recent drills; a mini map of each drill (drop points, topspin/backspin)
+- Session settings summed up in one line (reps/time switch at hand), the rest in a panel with sliders and a
+  short explanation of each setting; estimated duration on every drill
 - Reps or time mode, pause between passes, countdown (0–5 s, tap to skip); full-screen run view readable
-  from the table, with a big pause button
+  from the table, with a big pause button, hold-to-stop, the pass number and the balls drawn for the pass
 - **Training programs**: drills played one after the other with rests in between
 - **Intensity** (speed and rhythm ±30 %) during a session, and **table calibration** (height/drop offsets),
   without changing the drills
-- Editor: balls folded into one line each, tap the table to set the drop point, variants, scatter, inactive
-  balls, shuffle, per-level editing, test a ball or the whole drill; undo after a delete
-- History: per day and per drill, weekly goal, streak, a note and feeling per day, CSV export
+- Editor: balls folded into one line each, sliders, tap the table to set the drop point, a side view of the
+  path, variants, scatter, inactive balls, shuffle, per-level editing, test a ball (or auto test after each
+  change) or the whole drill; undo after a delete
+- Search across folders with filters (topspin/backspin, side, random); swipe a row right for favorite, left to
+  edit; first-launch tips
+- History: period selector, training calendar, per day and per drill, weekly goal, streaks, a note and
+  feeling per day, CSV export
 - Share a drill, a folder or a program with a link or a QR code — the content is inside the link, nothing is
   uploaded
 - Import/export CSV (compatible with the original app) and a versioned JSON backup (full or partial); the

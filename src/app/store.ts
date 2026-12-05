@@ -71,6 +71,8 @@ const IDLE_RUN: RunSnapshot = {
   remaining: 0,
   total: 0,
   ballsThrown: 0,
+  pass: 0,
+  played: [],
 };
 
 export const useApp = create<AppState>(() => ({

@@ -51,3 +51,28 @@ describe('history statistics', () => {
     expect(csv.split('\n')[1]).toBe('2026-12-01;10:05;A,B;1;reps;10;10;30;completed');
   });
 });
+
+describe('calendar and records', () => {
+  it('finds the longest streak', async () => {
+    const { longestStreak } = await import('./history');
+    const at = (d: string) => e(d, 'a', `${d}T10:00:00`);
+    expect(
+      longestStreak([
+        at('2026-11-01'),
+        at('2026-11-02'),
+        at('2026-11-03'),
+        at('2026-11-10'),
+        at('2026-11-11'),
+      ]),
+    ).toBe(3);
+  });
+
+  it('lays out whole weeks starting on Monday', async () => {
+    const { calendarDays } = await import('./history');
+    const days = calendarDays([e('1', 'a', '2026-12-02T10:00:00', 30)], 5, new Date('2026-12-05T15:00:00'));
+    expect(days).toHaveLength(35);
+    expect(new Date(days[0]!.day + 'T12:00:00').getDay()).toBe(1);
+    expect(days.find((d) => d.day === '2026-12-02')!.balls).toBe(30);
+    expect(days.at(-1)!.future).toBe(true);
+  });
+});

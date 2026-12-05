@@ -5,6 +5,7 @@ import { isMultiLevel, stepsForLevel } from '../../domain/ball';
 import { displayName } from '../../domain/names';
 import { formatClock, useT } from '../../i18n';
 import { PauseIcon, PlayIcon } from '../../ui/icons';
+import { HoldButton } from '../../ui/HoldButton';
 import { DrillPreview } from '../home/DrillPreview';
 import { fmtPct } from '../home/SessionSettings';
 
@@ -41,9 +42,9 @@ export function RunOverlay() {
           <div className="muted">{run.drillName}</div>
         </div>
         <div className="run-bottom">
-          <button className="btn btn-danger run-big" onClick={stopRun}>
-            {t('stop')}
-          </button>
+          <HoldButton className="run-stop" label={t('holdToStop')} onHold={stopRun}>
+            {t('holdToStop')}
+          </HoldButton>
         </div>
       </div>
     );
@@ -90,7 +91,11 @@ function DrillRunView() {
       <div className="run-top">
         <ProgramLine />
         <div className="run-title">{drill ? displayName(drill, settings.language) : run.drillName}</div>
-        {steps.length > 0 && <DrillPreview steps={steps} width={120} height={56} />}
+        {run.played.length > 0 ? (
+          <PassChips />
+        ) : (
+          steps.length > 0 && <DrillPreview steps={steps} width={120} height={56} />
+        )}
       </div>
 
       <button className="run-ring" onClick={skipCountdown} aria-label={label || value}>
@@ -112,12 +117,15 @@ function DrillRunView() {
       </button>
 
       <div className="run-stats muted small">
+        {run.pass > 0 &&
+          (run.mode === 'reps'
+            ? t('passOf', { n: run.pass, total: run.total })
+            : t('passN', { n: run.pass })) + ' · '}
         {t('ballsCount', { n: run.ballsThrown })}
-        {run.mode === 'reps' && run.phase !== 'countdown' && ` · ${run.total - run.remaining}/${run.total}`}
       </div>
 
       <div className="run-intensity">
-        <span>{t('speed')}</span>
+        <span>{t('speedShort')}</span>
         <button className="round-btn" onClick={() => bump('speedPct', -5)} aria-label={`${t('speed')} −`}>
           −
         </button>
@@ -125,7 +133,7 @@ function DrillRunView() {
         <button className="round-btn" onClick={() => bump('speedPct', 5)} aria-label={`${t('speed')} +`}>
           +
         </button>
-        <span>{t('bpm')}</span>
+        <span>{t('bpmShort')}</span>
         <button className="round-btn" onClick={() => bump('bpmPct', -5)} aria-label={`${t('bpm')} −`}>
           −
         </button>
@@ -149,9 +157,30 @@ function DrillRunView() {
             <PlayIcon /> {t('startNow')}
           </button>
         )}
-        <button className="btn btn-danger run-stop" onClick={stopRun}>
-          {t('stop')}
-        </button>
+        <HoldButton className="run-stop" label={t('holdToStop')} onHold={stopRun}>
+          {t('holdToStop')}
+        </HoldButton>
+      </div>
+    </div>
+  );
+}
+
+/** Balls of the current pass in the order drawn (shuffle, variants and scatter included). */
+function PassChips() {
+  const t = useT();
+  const played = useApp((s) => s.run.played);
+  const side = (drop: number) =>
+    drop < -2 ? t('sideLeftShort') : drop > 2 ? t('sideRightShort') : t('sideCenterShort');
+  return (
+    <div className="pass-chips" aria-label={t('thisPass')}>
+      <span className="pass-label">{t('thisPass')}</span>
+      <div className="pass-list">
+        {played.map((b, i) => (
+          <span key={i} className={`pass-chip ${b.rotation}`}>
+            {i + 1} · {b.rotation === 'top' ? t('topspin') : t('backspin')} {side(b.drop)}
+            {b.reps > 1 && ` ×${b.reps}`}
+          </span>
+        ))}
       </div>
     </div>
   );
@@ -199,9 +228,9 @@ function RestView() {
         <button className="btn btn-primary run-big" onClick={skipRest}>
           <PlayIcon /> {t('skipRest')}
         </button>
-        <button className="btn btn-danger run-stop" onClick={stopRun}>
-          {t('stopProgram')}
-        </button>
+        <HoldButton className="run-stop" label={t('holdToStopProgram')} onHold={stopRun}>
+          {t('holdToStopProgram')}
+        </HoldButton>
       </div>
     </div>
   );

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   commitLib,
   commitLibWithUndo,
@@ -21,6 +21,7 @@ import { chooseDialog, confirmDialog, promptDialog } from '../../ui/dialogs';
 import {
   BackIcon,
   ChevronIcon,
+  PlayIcon,
   CopyIcon,
   PencilIcon,
   PlusIcon,
@@ -29,11 +30,14 @@ import {
   TrashIcon,
 } from '../../ui/icons';
 import { Stepper } from '../../ui/Stepper';
+import { Slider } from '../../ui/Slider';
+import { Trajectory } from './Trajectory';
 import { Switch } from '../../ui/Switch';
 import { nameValidator } from '../home/drillActions';
 import { DrillPreview } from '../home/DrillPreview';
 import { openShare } from '../share/shareState';
 import { TablePicker } from './TablePicker';
+import { folderDisplayName } from '../home/folderName';
 
 const clone = <T,>(v: T): T => structuredClone(v);
 
@@ -87,16 +91,33 @@ function EditorScreen({ original }: { original: Drill }) {
   const setSteps = (fn: (steps: Step[]) => Step[]) =>
     setDraft((d) => ({ ...d, levels: d.levels.map((l, i) => (i === levelIndex ? fn(clone(l)) : l)) }));
 
-  const updateBall = (si: number, vi: number, patch: Partial<Ball>) =>
+  // "Test auto": sends the ball being adjusted 1 s after the last change (off by default).
+  const [autoTest, setAutoTest] = useState(false);
+  const autoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (autoTimer.current) clearTimeout(autoTimer.current);
+    },
+    [],
+  );
+
+  const updateBall = (si: number, vi: number, patch: Partial<Ball>) => {
+    const current = steps[si]?.variants[vi];
+    if (!current) return;
+    const ball: Ball = { ...current, ...patch };
+    delete ball.exact; // edited: computed from the visible values from now on
+    ball.spin = Math.min(ball.spin, maxSpinFor(ball.speed));
     setSteps((s) => {
       const step = s[si]!;
-      const ball = { ...step.variants[vi]!, ...patch };
-      delete ball.exact; // edited: computed from the visible values from now on
-      ball.spin = Math.min(ball.spin, maxSpinFor(ball.speed));
       step.variants[vi] = ball;
       if (vi === 0) step.scatter = Math.min(step.scatter, maxScatterFor(ball.drop));
       return s;
     });
+    if (autoTest && connected) {
+      if (autoTimer.current) clearTimeout(autoTimer.current);
+      autoTimer.current = setTimeout(() => void testBall(ball), 1000);
+    }
+  };
 
   const close = async () => {
     if (
@@ -128,7 +149,7 @@ function EditorScreen({ original }: { original: Drill }) {
         ? folders[0]!.id
         : await chooseDialog({
             title: t('destination'),
-            options: folders.map((f) => ({ value: f.id, label: f.name })),
+            options: folders.map((f) => ({ value: f.id, label: folderDisplayName(f, t) })),
           });
     if (!folderId) return;
     const created = createDrill(lib, folderId, cleanName(name)!, steps, draft.shuffle);
@@ -189,6 +210,9 @@ function EditorScreen({ original }: { original: Drill }) {
               {t('shuffleBalls')} <Switch on={draft.shuffle} />
             </button>
           )}
+          <button className="toggle-row" onClick={() => setAutoTest((v) => !v)} title={t('autoTestHelp')}>
+            {t('autoTest')} <Switch on={autoTest} />
+          </button>
         </div>
 
         {steps.map((step, si) => (
@@ -367,81 +391,93 @@ function StepCard(p: StepProps) {
                   </button>
                 </div>
               </div>
+              <div className="field-head">
+                <span className="slider-label">{t('placement')}</span>
+                <span className="field-value">
+                  {b.drop < -2 ? t('sideLeft') : b.drop > 2 ? t('sideRight') : t('sideCenter')} {b.drop}
+                  {vi === 0 && step.scatter > 0 && ` · ±${step.scatter}`}
+                </span>
+              </div>
               <TablePicker
                 drop={b.drop}
                 scatter={vi === 0 ? step.scatter : 0}
                 rotation={b.rotation}
-                label={t('drop')}
+                label={t('placement')}
                 onChange={(drop) => p.onBall(vi, { drop })}
               />
-              <div className="grid3">
-                <Stepper
-                  label={t('speed')}
-                  hint="0-10"
-                  value={b.speed}
-                  step={0.5}
+              <div className="slider-help">{t('placementHelp')}</div>
+              <Trajectory ball={b} label={t('trajectoryLabel')} />
+              <Slider
+                label={t('speed')}
+                value={b.speed}
+                min={0}
+                max={10}
+                step={0.5}
+                onChange={(speed) => p.onBall(vi, { speed })}
+              />
+              <Slider
+                label={t('spinWithMax', { n: maxSpinFor(b.speed) })}
+                value={b.spin}
+                min={0}
+                max={10}
+                step={0.5}
+                tone={b.rotation === 'back' ? 'back' : 'top'}
+                onChange={(spin) => p.onBall(vi, { spin: Math.min(spin, maxSpinFor(b.speed)) })}
+              />
+              <Slider
+                label={t('height')}
+                value={b.height}
+                min={-50}
+                max={100}
+                step={1}
+                onChange={(height) => p.onBall(vi, { height })}
+              />
+              <Slider
+                label={t('cadence')}
+                value={b.bpm}
+                min={30}
+                max={90}
+                step={1}
+                format={(v) => t('bpmValue', { n: v })}
+                onChange={(bpm) => p.onBall(vi, { bpm })}
+              />
+              {vi === 0 && (
+                <Slider
+                  label={t('scatter')}
+                  value={step.scatter}
                   min={0}
-                  max={10}
-                  onChange={(speed) => p.onBall(vi, { speed })}
-                />
-                <Stepper
-                  label={t('spin')}
-                  hint={t('maxN', { n: maxSpinFor(b.speed) })}
-                  value={b.spin}
+                  max={Math.max(0.5, maxScatterFor(first.drop))}
                   step={0.5}
-                  min={0}
-                  max={maxSpinFor(b.speed)}
-                  alert={b.rotation === 'back'}
-                  onChange={(spin) => p.onBall(vi, { spin })}
+                  format={(v) => `±${v}`}
+                  help={t('scatterHelp')}
+                  onChange={(v) => p.onScatter(Math.min(v, maxScatterFor(first.drop)))}
                 />
-                <Stepper
-                  label={t('height')}
-                  hint="-50/100"
-                  value={b.height}
-                  step={1}
-                  min={-50}
-                  max={100}
-                  onChange={(height) => p.onBall(vi, { height })}
-                />
-                <Stepper
-                  label={t('bpm')}
-                  hint="30-90"
-                  value={b.bpm}
-                  step={1}
-                  min={30}
-                  max={90}
-                  onChange={(bpm) => p.onBall(vi, { bpm })}
-                />
-                <Stepper
-                  label={t('reps')}
-                  value={b.reps}
-                  step={1}
-                  min={1}
-                  max={200}
-                  onChange={(reps) => p.onBall(vi, { reps })}
-                />
-                {vi === 0 ? (
+              )}
+              <div className="setting-row">
+                <span>
+                  <span className="slider-label">{t('repsOfBall')}</span>
+                  <span className="slider-help block">{t('repsOfBallHelp', { n: b.reps })}</span>
+                </span>
+                <div className="menu-stepper">
                   <Stepper
-                    label={t('scatter')}
-                    hint="±"
-                    value={step.scatter}
-                    step={0.5}
-                    min={0}
-                    max={maxScatterFor(first.drop)}
-                    onChange={p.onScatter}
+                    compact
+                    label=""
+                    value={b.reps}
+                    step={1}
+                    min={1}
+                    max={200}
+                    onChange={(reps) => p.onBall(vi, { reps })}
                   />
-                ) : (
-                  <span />
-                )}
+                </div>
               </div>
-              <div className="variant-actions">
-                <button
-                  className="btn btn-ghost"
-                  disabled={!p.connected || !step.active}
-                  onClick={() => p.onTest(b)}
-                >
-                  {t('testBall')}
-                </button>
+              <button
+                className="btn btn-primary btn-block test-ball"
+                disabled={!p.connected || !step.active}
+                onClick={() => p.onTest(b)}
+              >
+                <PlayIcon /> {t('testThisBall')}
+              </button>
+              <div className="variant-actions two">
                 <button className="btn btn-ghost" onClick={() => p.onAddVariant(vi)}>
                   {t('addVariant')}
                 </button>

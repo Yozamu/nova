@@ -83,190 +83,212 @@ export function Menu({ onClose }: { onClose(): void }) {
         <div className="menu-group">
           <Item onClick={() => openScreen('programs')}>{t('programs')}</Item>
           <Item onClick={() => openScreen('history')}>{t('history')}</Item>
-        </div>
-
-        <div className="section-label">{t('importExport')}</div>
-        <div className="menu-group">
           <Item
             onClick={() => {
+              updateSettings({ seenTips: false });
               onClose();
-              openImportDialog();
             }}
           >
-            {t('importDrill')}
+            {t('tips')}
           </Item>
-          <Item onClick={() => void importFile(t)}>{t('importFile')}</Item>
-          <Item onClick={() => void exportCsvFile()}>{t('exportCsv')}</Item>
-          <Item onClick={() => void exportBackup('drills')}>{t('backupDrillsOnly')}</Item>
-          <Item onClick={() => void exportBackup('full')}>{t('backup')}</Item>
-          <Item onClick={() => void exportHistoryCsv()}>{t('exportHistory')}</Item>
         </div>
 
-        <div className="section-label">{t('training')}</div>
-        <div className="menu-group">
-          <Row label={t('countdown')}>
-            <div className="menu-stepper">
-              <Stepper
-                compact
-                label=""
-                value={s.countdownSeconds}
-                step={1}
-                min={0}
-                max={COUNTDOWN_MAX}
-                onChange={(countdownSeconds) => updateSettings({ countdownSeconds })}
-              />
-            </div>
-          </Row>
-          <Row label={t('weeklyGoal')} hint={t('weeklyGoalHint')}>
-            <div className="menu-stepper">
-              <Stepper
-                compact
-                label=""
-                value={s.weeklyGoal}
-                step={100}
-                min={0}
-                max={20000}
-                onChange={(weeklyGoal) => updateSettings({ weeklyGoal })}
-              />
-            </div>
-          </Row>
-          <Item onClick={() => toggle('sound')}>
-            {t('sound')} <Switch on={s.sound} />
-          </Item>
-          {canSpeak() && (
-            <Item onClick={() => toggle('voice')}>
-              {t('voice')} <Switch on={s.voice} />
+        <details className="menu-section">
+          <summary className="section-label">{t('importExport')}</summary>
+          <div className="menu-group">
+            <Item
+              onClick={() => {
+                onClose();
+                openImportDialog();
+              }}
+            >
+              {t('importDrill')}
             </Item>
-          )}
-          <Item onClick={() => toggle('vibration')}>
-            {t('vibration')} <Switch on={s.vibration} />
-          </Item>
-        </div>
+            <Item onClick={() => void importFile(t)}>{t('importFile')}</Item>
+            <Item onClick={() => void exportCsvFile()}>{t('exportCsv')}</Item>
+            <Item onClick={() => void exportBackup('drills')}>{t('backupDrillsOnly')}</Item>
+            <Item onClick={() => void exportBackup('full')}>{t('backup')}</Item>
+            <Item onClick={() => void exportHistoryCsv()}>{t('exportHistory')}</Item>
+          </div>
+        </details>
 
-        <div className="section-label">{t('calibration')}</div>
-        <div className="menu-group">
-          <p className="muted small menu-note">{t('calibrationHelp')}</p>
-          <Row label={t('height')} hint={t('heightOffsetHint')}>
-            <div className="menu-stepper">
-              <Stepper
-                compact
-                label=""
-                value={s.heightOffset}
-                step={1}
-                min={-20}
-                max={20}
-                onChange={(heightOffset) => updateSettings({ heightOffset })}
-              />
-            </div>
-          </Row>
-          <Row label={t('drop')} hint={t('dropOffsetHint')}>
-            <div className="menu-stepper">
-              <Stepper
-                compact
-                label=""
-                value={s.dropOffset}
-                step={0.5}
-                min={-3}
-                max={3}
-                onChange={(dropOffset) => updateSettings({ dropOffset })}
-              />
-            </div>
-          </Row>
-        </div>
-
-        <div className="section-label">{t('appearance')}</div>
-        <div className="menu-group">
-          <Row label={t('theme')}>
-            <div className="theme-dots">
-              {THEMES.map((th) => (
-                <button
-                  key={th}
-                  className={`theme-dot${s.theme === th ? ' active' : ''}`}
-                  style={{ background: THEME_COLORS[th] }}
-                  aria-label={t(THEME_KEYS[th])}
-                  title={t(THEME_KEYS[th])}
-                  aria-pressed={s.theme === th}
-                  onClick={() => updateSettings({ theme: th })}
+        <details className="menu-section" open>
+          <summary className="section-label">{t('training')}</summary>
+          <div className="menu-group">
+            <Row label={t('countdown')}>
+              <div className="menu-stepper">
+                <Stepper
+                  compact
+                  label=""
+                  value={s.countdownSeconds}
+                  step={1}
+                  min={0}
+                  max={COUNTDOWN_MAX}
+                  onChange={(countdownSeconds) => updateSettings({ countdownSeconds })}
                 />
-              ))}
-            </div>
-          </Row>
-          <Row label={t('language')}>
-            <div className="seg">
-              {(['fr', 'en'] as const).map((l) => (
-                <button
-                  key={l}
-                  className={s.language === l ? 'active' : ''}
-                  onClick={() => updateSettings({ language: l })}
-                >
-                  {l.toUpperCase()}
-                </button>
-              ))}
-            </div>
-          </Row>
-        </div>
-
-        <div className="section-label">{t('robot')}</div>
-        <div className="menu-group">
-          {isNativeApp() && (
-            <Item onClick={() => toggle('autoReconnect')}>
-              {t('autoReconnect')} <Switch on={s.autoReconnect} />
+              </div>
+            </Row>
+            <Row label={t('weeklyGoal')} hint={t('weeklyGoalHint')}>
+              <div className="menu-stepper">
+                <Stepper
+                  compact
+                  label=""
+                  value={s.weeklyGoal}
+                  step={100}
+                  min={0}
+                  max={20000}
+                  onChange={(weeklyGoal) => updateSettings({ weeklyGoal })}
+                />
+              </div>
+            </Row>
+            <Item onClick={() => toggle('sound')}>
+              {t('sound')} <Switch on={s.sound} />
             </Item>
-          )}
-          <Item onClick={() => disconnected && toggle('demoMode')}>
-            <span className={disconnected ? '' : 'muted'}>{t('demoMode')}</span> <Switch on={s.demoMode} />
-          </Item>
-          <Item onClick={() => toggle('showDebugLog')}>
-            {t('debugLog')} <Switch on={s.showDebugLog} />
-          </Item>
-        </div>
+            {canSpeak() && (
+              <Item onClick={() => toggle('voice')}>
+                {t('voice')} <Switch on={s.voice} />
+              </Item>
+            )}
+            <Item onClick={() => toggle('vibration')}>
+              {t('vibration')} <Switch on={s.vibration} />
+            </Item>
+          </div>
+        </details>
 
-        <div className="section-label">{t('data')}</div>
-        <div className="menu-group">
-          <Item
-            onClick={async () => {
-              if (await confirmDialog({ message: t('resetStatsConfirm') }))
-                updateSettings({ statsSince: new Date().toISOString() });
-            }}
-          >
-            {t('resetStats')}
-          </Item>
-          <Item danger onClick={() => void resetFactory()}>
-            {t('resetFactory')}
-          </Item>
-          <Item
-            danger
-            onClick={async () => {
-              if (
-                await confirmDialog({
-                  message: t('eraseAllConfirm'),
-                  danger: true,
-                  confirmLabel: t('eraseAll'),
-                })
-              )
-                await eraseAll();
-            }}
-          >
-            {t('eraseAll')}
-          </Item>
-        </div>
+        <details className="menu-section">
+          <summary className="section-label">{t('calibration')}</summary>
+          <div className="menu-group">
+            <p className="muted small menu-note">{t('calibrationHelp')}</p>
+            <Row label={t('height')} hint={t('heightOffsetHint')}>
+              <div className="menu-stepper">
+                <Stepper
+                  compact
+                  label=""
+                  value={s.heightOffset}
+                  step={1}
+                  min={-20}
+                  max={20}
+                  onChange={(heightOffset) => updateSettings({ heightOffset })}
+                />
+              </div>
+            </Row>
+            <Row label={t('drop')} hint={t('dropOffsetHint')}>
+              <div className="menu-stepper">
+                <Stepper
+                  compact
+                  label=""
+                  value={s.dropOffset}
+                  step={0.5}
+                  min={-3}
+                  max={3}
+                  onChange={(dropOffset) => updateSettings({ dropOffset })}
+                />
+              </div>
+            </Row>
+          </div>
+        </details>
 
-        <div className="section-label">{t('about')}</div>
-        <div className="menu-group menu-note">
-          <p style={{ marginTop: 0 }}>{t('aboutText')}</p>
-          <p className="muted small">
-            {t('basedOn')}{' '}
-            <a href="https://github.com/olanga/nova" target="_blank" rel="noreferrer">
-              github.com/olanga/nova
-            </a>
-          </p>
-          <p className="muted small" style={{ marginBottom: 0 }}>
-            {t('version', { v: APP_VERSION })} ·{' '}
-            <a href="https://github.com/Yozamu/nova" target="_blank" rel="noreferrer">
-              github.com/Yozamu/nova
-            </a>
-          </p>
-        </div>
+        <details className="menu-section">
+          <summary className="section-label">{t('appearance')}</summary>
+          <div className="menu-group">
+            <Row label={t('theme')}>
+              <div className="theme-dots">
+                {THEMES.map((th) => (
+                  <button
+                    key={th}
+                    className={`theme-dot${s.theme === th ? ' active' : ''}`}
+                    style={{ background: THEME_COLORS[th] }}
+                    aria-label={t(THEME_KEYS[th])}
+                    title={t(THEME_KEYS[th])}
+                    aria-pressed={s.theme === th}
+                    onClick={() => updateSettings({ theme: th })}
+                  />
+                ))}
+              </div>
+            </Row>
+            <Row label={t('language')}>
+              <div className="seg">
+                {(['fr', 'en'] as const).map((l) => (
+                  <button
+                    key={l}
+                    className={s.language === l ? 'active' : ''}
+                    onClick={() => updateSettings({ language: l })}
+                  >
+                    {l.toUpperCase()}
+                  </button>
+                ))}
+              </div>
+            </Row>
+          </div>
+        </details>
+
+        <details className="menu-section">
+          <summary className="section-label">{t('robot')}</summary>
+          <div className="menu-group">
+            {isNativeApp() && (
+              <Item onClick={() => toggle('autoReconnect')}>
+                {t('autoReconnect')} <Switch on={s.autoReconnect} />
+              </Item>
+            )}
+            <Item onClick={() => disconnected && toggle('demoMode')}>
+              <span className={disconnected ? '' : 'muted'}>{t('demoMode')}</span> <Switch on={s.demoMode} />
+            </Item>
+            <Item onClick={() => toggle('showDebugLog')}>
+              {t('debugLog')} <Switch on={s.showDebugLog} />
+            </Item>
+          </div>
+        </details>
+
+        <details className="menu-section">
+          <summary className="section-label">{t('data')}</summary>
+          <div className="menu-group">
+            <Item
+              onClick={async () => {
+                if (await confirmDialog({ message: t('resetStatsConfirm') }))
+                  updateSettings({ statsSince: new Date().toISOString() });
+              }}
+            >
+              {t('resetStats')}
+            </Item>
+            <Item danger onClick={() => void resetFactory()}>
+              {t('resetFactory')}
+            </Item>
+            <Item
+              danger
+              onClick={async () => {
+                if (
+                  await confirmDialog({
+                    message: t('eraseAllConfirm'),
+                    danger: true,
+                    confirmLabel: t('eraseAll'),
+                  })
+                )
+                  await eraseAll();
+              }}
+            >
+              {t('eraseAll')}
+            </Item>
+          </div>
+        </details>
+
+        <details className="menu-section">
+          <summary className="section-label">{t('about')}</summary>
+          <div className="menu-group menu-note">
+            <p style={{ marginTop: 0 }}>{t('aboutText')}</p>
+            <p className="muted small">
+              {t('basedOn')}{' '}
+              <a href="https://github.com/olanga/nova" target="_blank" rel="noreferrer">
+                github.com/olanga/nova
+              </a>
+            </p>
+            <p className="muted small" style={{ marginBottom: 0 }}>
+              {t('version', { v: APP_VERSION })} ·{' '}
+              <a href="https://github.com/Yozamu/nova" target="_blank" rel="noreferrer">
+                github.com/Yozamu/nova
+              </a>
+            </p>
+          </div>
+        </details>
       </div>
     </div>
   );

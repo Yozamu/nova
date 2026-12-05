@@ -62,6 +62,7 @@ export const settingsSchema = z.object({
   dropOffset: num,
   favoriteIds: z.array(z.string()),
   weeklyGoal: num,
+  seenTips: z.boolean(),
 });
 
 export const programItemSchema = z.object({

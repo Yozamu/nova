@@ -3,7 +3,9 @@ import { saveDayNote, useApp } from '../../app/store';
 import { exportHistoryCsv } from '../../app/dataActions';
 import {
   byDay,
+  calendarDays,
   localDay,
+  longestStreak,
   perDrill,
   streak,
   totals,
@@ -16,11 +18,6 @@ import { formatTrainingTime, useT, type Translate } from '../../i18n';
 import { BackIcon, PencilIcon } from '../../ui/icons';
 
 const DAY_MS = 86_400_000;
-
-function since(entries: readonly HistoryEntry[], days: number) {
-  const limit = new Date(Date.now() - days * DAY_MS).toISOString();
-  return totals(entries.filter((e) => e.startedAt >= limit));
-}
 
 function Tiles({ t, v }: { t: Translate; v: ReturnType<typeof totals> }) {
   return (
@@ -41,63 +38,105 @@ function Tiles({ t, v }: { t: Translate; v: ReturnType<typeof totals> }) {
   );
 }
 
-/** Balls per day over the last 14 days. */
-function Bars({ entries, lang }: { entries: readonly HistoryEntry[]; lang: string }) {
-  const days = Array.from({ length: 14 }, (_, i) =>
-    localDay(new Date(Date.now() - (13 - i) * DAY_MS).toISOString()),
-  );
-  const perDay = new Map<string, number>();
-  for (const e of entries)
-    perDay.set(localDay(e.startedAt), (perDay.get(localDay(e.startedAt)) ?? 0) + e.balls);
-  const max = Math.max(1, ...days.map((d) => perDay.get(d) ?? 0));
-  const fmt = new Intl.DateTimeFormat(lang, { day: 'numeric' });
+/** Five weeks of training days, coloured by the number of balls; tap a day to see it. */
+function Calendar({
+  entries,
+  lang,
+  selected,
+  onSelect,
+}: {
+  entries: readonly HistoryEntry[];
+  lang: string;
+  selected: string | null;
+  onSelect(day: string | null): void;
+}) {
+  const t = useT();
+  const days = calendarDays(entries);
+  const max = Math.max(1, ...days.map((d) => d.balls));
+  const today = localDay(new Date().toISOString());
+  const level = (balls: number) => (balls === 0 ? 0 : balls < max / 3 ? 1 : balls < (2 * max) / 3 ? 2 : 3);
+  const weekday = new Intl.DateTimeFormat(lang, { weekday: 'narrow' });
+  const monthFmt = new Intl.DateTimeFormat(lang, { month: 'long' });
+  const dayFmt = new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'long' });
+  const months = [...new Set(days.map((d) => monthFmt.format(new Date(d.day + 'T12:00:00'))))].join(' – ');
   return (
-    <div className="card chart">
-      <div className="bars" role="img" aria-label="14 days">
+    <div className="card calendar">
+      <div className="calendar-head">
+        <strong>{months}</strong>
+      </div>
+      <div className="calendar-grid">
+        {days.slice(0, 7).map((d) => (
+          <span key={'h' + d.day} className="calendar-wd" aria-hidden>
+            {weekday.format(new Date(d.day + 'T12:00:00'))}
+          </span>
+        ))}
         {days.map((d) => (
-          <div
-            key={d}
-            className="bar"
-            style={{ height: `${((perDay.get(d) ?? 0) / max) * 100}%` }}
-            title={`${d}: ${perDay.get(d) ?? 0}`}
+          <button
+            key={d.day}
+            className={`calendar-day l${level(d.balls)}${d.day === today ? ' today' : ''}${d.day === selected ? ' selected' : ''}`}
+            disabled={d.future}
+            aria-pressed={d.day === selected}
+            aria-label={`${dayFmt.format(new Date(d.day + 'T12:00:00'))} : ${t('ballsCount', { n: d.balls })}`}
+            onClick={() => onSelect(d.day === selected ? null : d.day)}
           />
         ))}
       </div>
-      <div className="bars-labels">
-        {days.map((d) => (
-          <span key={d}>{fmt.format(new Date(d + 'T12:00:00'))}</span>
-        ))}
+      <div className="calendar-legend" aria-hidden>
+        {t('less')} <span className="calendar-day l0" /> <span className="calendar-day l1" />{' '}
+        <span className="calendar-day l2" /> <span className="calendar-day l3" /> {t('more')}
       </div>
     </div>
   );
 }
 
-function Goal({ t }: { t: Translate }) {
+function GoalCard({ t }: { t: Translate }) {
   const history = useApp((s) => s.history);
   const goal = useApp((s) => s.settings.weeklyGoal);
   const week = totals(history, weekStart());
   const days = streak(history);
+  const best = longestStreak(history);
+  const pct = goal > 0 ? Math.min(1, week.balls / goal) : 0;
+  const C = 2 * Math.PI * 27;
   return (
     <div className="card goal">
-      {goal > 0 ? (
-        <>
-          <div className="row">
-            <strong className="grow">{t('weeklyGoal')}</strong>
-            <span>
-              {t('goalProgress', { done: week.balls.toLocaleString(), goal: goal.toLocaleString() })}
-            </span>
-          </div>
-          <div className="progress">
-            <div style={{ width: `${Math.min(100, (week.balls / goal) * 100)}%` }} />
-          </div>
-        </>
-      ) : (
-        <div className="row">
-          <strong className="grow">{t('thisWeekShort')}</strong>
-          <span>{t('ballsCount', { n: week.balls.toLocaleString() })}</span>
-        </div>
+      {goal > 0 && (
+        <svg
+          width="64"
+          height="64"
+          viewBox="0 0 64 64"
+          role="img"
+          aria-label={t('goalPct', { n: Math.round(pct * 100) })}
+        >
+          <circle cx="32" cy="32" r="27" fill="none" className="goal-track" strokeWidth="8" />
+          <circle
+            cx="32"
+            cy="32"
+            r="27"
+            fill="none"
+            className="goal-fill"
+            strokeWidth="8"
+            strokeLinecap="round"
+            strokeDasharray={C}
+            strokeDashoffset={C * (1 - pct)}
+            transform="rotate(-90 32 32)"
+          />
+          <text x="32" y="37" textAnchor="middle" className="goal-text">
+            {Math.round(pct * 100)}%
+          </text>
+        </svg>
       )}
-      <div className="muted small">{days > 0 ? t('streakDays', { n: days }) : t('noStreak')}</div>
+      <div className="goal-text-block">
+        <strong>
+          {goal > 0
+            ? t('goalProgress', { done: week.balls.toLocaleString(), goal: goal.toLocaleString() })
+            : t('weekBalls', { n: week.balls.toLocaleString() })}
+        </strong>
+        <span className="muted small">
+          {days > 0 ? t('streakDays', { n: days }) : t('noStreak')}
+          {best > 1 && ` · ${t('bestStreak', { n: best })}`}
+        </span>
+        {goal === 0 && <span className="muted small">{t('goalHint')}</span>}
+      </div>
     </div>
   );
 }
@@ -166,8 +205,16 @@ export function History({ onClose }: { onClose(): void }) {
   const lib = useApp((s) => s.lib);
   const lang = useApp((s) => s.settings.language);
   const [tab, setTab] = useState<'days' | 'drills'>('days');
-  const days = useMemo(() => byDay(history), [history]);
-  const drills = useMemo(() => perDrill(history), [history]);
+  const [period, setPeriod] = useState<'7' | '30' | 'all'>('7');
+  const [selectedDay, setSelectedDay] = useState<string | null>(null);
+  const inPeriod = useMemo(() => {
+    if (period === 'all') return history;
+    const limit = new Date(Date.now() - Number(period) * DAY_MS).toISOString();
+    return history.filter((e) => e.startedAt >= limit);
+  }, [history, period]);
+  const shown = selectedDay ? history.filter((e) => localDay(e.startedAt) === selectedDay) : inPeriod;
+  const days = useMemo(() => byDay(shown), [shown]);
+  const drills = useMemo(() => perDrill(shown), [shown]);
   const today = localDay(new Date().toISOString());
   const yesterday = localDay(new Date(Date.now() - DAY_MS).toISOString());
   const dayFmt = new Intl.DateTimeFormat(lang, { weekday: 'long', day: 'numeric', month: 'long' });
@@ -195,14 +242,21 @@ export function History({ onClose }: { onClose(): void }) {
           <p className="muted empty">{t('historyEmpty')}</p>
         ) : (
           <>
-            <Goal t={t} />
-            <Bars entries={history} lang={lang} />
-            <div className="section-label">{t('thisWeek')}</div>
-            <Tiles t={t} v={since(history, 7)} />
-            <div className="section-label">{t('thisMonth')}</div>
-            <Tiles t={t} v={since(history, 30)} />
-            <div className="section-label">{t('allTime')}</div>
-            <Tiles t={t} v={totals(history)} />
+            <GoalCard t={t} />
+            <div className="seg tabs-seg" role="tablist" aria-label={t('period')}>
+              {(['7', '30', 'all'] as const).map((p) => (
+                <button key={p} className={period === p ? 'active' : ''} onClick={() => setPeriod(p)}>
+                  {p === '7' ? t('last7') : p === '30' ? t('last30') : t('allTime')}
+                </button>
+              ))}
+            </div>
+            <Tiles t={t} v={totals(inPeriod)} />
+            <Calendar entries={history} lang={lang} selected={selectedDay} onSelect={setSelectedDay} />
+            {selectedDay && (
+              <button className="link-btn" onClick={() => setSelectedDay(null)}>
+                {t('showAllDays')}
+              </button>
+            )}
 
             <div className="seg tabs-seg">
               <button className={tab === 'days' ? 'active' : ''} onClick={() => setTab('days')}>

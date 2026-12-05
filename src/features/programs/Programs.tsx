@@ -5,13 +5,16 @@ import { useBack } from '../../app/back';
 import { newId } from '../../domain/history';
 import { cleanName } from '../../domain/library';
 import { displayName } from '../../domain/names';
-import { programDuration, type Program, type ProgramItem } from '../../domain/program';
+import type { Program, ProgramItem } from '../../domain/program';
 import { isMultiLevel } from '../../domain/ball';
 import type { Level } from '../../domain/types';
 import { formatClock, useT, type Translate } from '../../i18n';
 import { chooseDialog, promptDialog } from '../../ui/dialogs';
 import { BackIcon, DownIcon, MoreIcon, PlayIcon, PlusIcon, TrashIcon, UpIcon } from '../../ui/icons';
 import { Stepper } from '../../ui/Stepper';
+import { DrillPicker } from './DrillPicker';
+import { estimateProgram } from '../../domain/estimate';
+import { folderDisplayName } from '../home/folderName';
 import { openShare } from '../share/shareState';
 
 /** List of training programs; tap to play, ⋮ to edit, share, duplicate or delete. */
@@ -54,14 +57,14 @@ export function Programs({ onClose }: { onClose(): void }) {
           <BackIcon />
         </button>
         <h2>{t('programs')}</h2>
-        <button className="icon-btn" aria-label={t('newProgram')} onClick={() => openProgramEditor('new')}>
+        <button className="icon-btn" aria-label={t('newProgram')} onClick={() => void newProgram(t)}>
           <PlusIcon />
         </button>
       </header>
       <div className="container">
         <p className="muted small">{t('programsHelp')}</p>
         {programs.length === 0 && (
-          <button className="btn btn-primary btn-block" onClick={() => openProgramEditor('new')}>
+          <button className="btn btn-primary btn-block" onClick={() => void newProgram(t)}>
             <PlusIcon /> {t('newProgram')}
           </button>
         )}
@@ -75,7 +78,10 @@ export function Programs({ onClose }: { onClose(): void }) {
                 <span className="drill-text">
                   <span className="drill-name">{p.name}</span>
                   <span className="drill-info">
-                    {t('programInfo', { n: p.items.length, time: formatClock(programDuration(p)) })}
+                    {t('programInfo', {
+                      n: p.items.length,
+                      time: formatClock(estimateProgram(p, useApp.getState().lib.drills)),
+                    })}
                   </span>
                 </span>
               </button>
@@ -96,6 +102,20 @@ export function Programs({ onClose }: { onClose(): void }) {
   );
 }
 
+async function newProgram(t: Translate) {
+  const name = await promptDialog({
+    title: t('programName'),
+    initial: '',
+    placeholder: t('programNamePlaceholder'),
+    validate: (v) => (cleanName(v) ? null : t('invalidName')),
+  });
+  if (!name) return;
+  newProgramName = cleanName(name)!;
+  openProgramEditor('new');
+}
+
+let newProgramName = '';
+
 /** Asks for a drill: folder first, then the drill. */
 export async function pickDrill(t: Translate): Promise<string | null> {
   const { lib, settings } = useApp.getState();
@@ -103,12 +123,12 @@ export async function pickDrill(t: Translate): Promise<string | null> {
     title: t('chooseFolder'),
     options: lib.folders
       .filter((f) => f.drillIds.length)
-      .map((f) => ({ value: f.id, label: f.name, right: String(f.drillIds.length) })),
+      .map((f) => ({ value: f.id, label: folderDisplayName(f, t), right: String(f.drillIds.length) })),
   });
   if (!folderId) return null;
   const folder = lib.folders.find((f) => f.id === folderId)!;
   return chooseDialog({
-    title: folder.name,
+    title: folderDisplayName(folder, t),
     options: folder.drillIds
       .filter((id) => lib.drills[id])
       .map((id) => ({ value: id, label: displayName(lib.drills[id]!, settings.language) })),
@@ -135,8 +155,15 @@ function ProgramEditor({ id }: { id: string }) {
   const lang = useApp((s) => s.settings.language);
   const original = useApp((s) => s.programs.find((p) => p.id === id));
   const [draft, setDraft] = useState<Program>(
-    () => original ?? { id: newId(), name: t('newProgram'), items: [], updatedAt: new Date().toISOString() },
+    () =>
+      original ?? {
+        id: newId(),
+        name: newProgramName || t('newProgram'),
+        items: [],
+        updatedAt: new Date().toISOString(),
+      },
   );
+  const [picking, setPicking] = useState(original ? false : true);
   const close = () => openProgramEditor(null);
   useBack(true, close);
 
@@ -298,15 +325,17 @@ function ProgramEditor({ id }: { id: string }) {
             </section>
           );
         })}
-        <button
-          className="btn btn-ghost btn-block add-drill"
-          onClick={async () => {
-            const drillId = await pickDrill(t);
-            if (drillId) setDraft((d) => ({ ...d, items: [...d.items, newItem(drillId)] }));
-          }}
-        >
+        <button className="btn btn-ghost btn-block add-drill" onClick={() => setPicking(true)}>
           <PlusIcon /> {t('addDrillToProgram')}
         </button>
+        {picking && (
+          <DrillPicker
+            onDone={(ids) => {
+              setPicking(false);
+              if (ids.length) setDraft((d) => ({ ...d, items: [...d.items, ...ids.map(newItem)] }));
+            }}
+          />
+        )}
       </div>
       <footer className="editor-footer">
         <button className="btn btn-ghost" onClick={close}>

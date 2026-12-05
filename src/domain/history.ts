@@ -140,3 +140,35 @@ export function historyCsv(entries: readonly HistoryEntry[]): string {
   }
   return rows.join('\n') + '\n';
 }
+
+/** Longest run of consecutive training days ever. */
+export function longestStreak(entries: readonly HistoryEntry[]): number {
+  const days = [...new Set(entries.map((e) => localDay(e.startedAt)))].sort();
+  let best = 0;
+  let run = 0;
+  let prev: string | null = null;
+  for (const d of days) {
+    run = prev && addDays(prev, 1) === d ? run + 1 : 1;
+    best = Math.max(best, run);
+    prev = d;
+  }
+  return best;
+}
+
+/** Balls per day for the calendar: `weeks` full weeks (Monday first) ending with the current one. */
+export function calendarDays(
+  entries: readonly HistoryEntry[],
+  weeks = 5,
+  now = new Date(),
+): { day: string; balls: number; future: boolean }[] {
+  const perDay = new Map<string, number>();
+  for (const e of entries)
+    perDay.set(localDay(e.startedAt), (perDay.get(localDay(e.startedAt)) ?? 0) + e.balls);
+  const today = localDay(now.toISOString());
+  const monday = localDay(weekStart(now));
+  const first = addDays(monday, -7 * (weeks - 1));
+  return Array.from({ length: weeks * 7 }, (_, i) => {
+    const day = addDays(first, i);
+    return { day, balls: perDay.get(day) ?? 0, future: day > today };
+  });
+}

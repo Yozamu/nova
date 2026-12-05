@@ -6,8 +6,17 @@ import type { Step } from './types';
 
 export type RandomFn = () => number;
 
+/** What the user sees of one ball of the pass: its spin type and where it lands. */
+export interface PassBall {
+  rotation: 'top' | 'back';
+  drop: number;
+  reps: number;
+}
+
 export interface BuiltSequence {
   balls: WireBall[];
+  /** The balls in the order drawn for this pass (after shuffle, variants and scatter). */
+  played: PassBall[];
   /** Balls the robot will actually throw (a ball with reps 3 throws 3). */
   ballsThrown: number;
 }
@@ -32,6 +41,7 @@ export function buildSequence(
   }
 
   const balls: WireBall[] = [];
+  const played: PassBall[] = [];
   let ballsThrown = 0;
   for (const step of order) {
     const variant = step.variants[Math.floor(random() * step.variants.length)]!;
@@ -47,10 +57,12 @@ export function buildSequence(
         wire.drop = clamp(minDrop + pick * 0.5, -10, 10);
       }
     }
-    balls.push(applyAdjust(wire, variant, adjust));
+    const sent = applyAdjust(wire, variant, adjust);
+    balls.push(sent);
+    played.push({ rotation: variant.rotation, drop: sent.drop, reps: sent.reps });
     ballsThrown += Number.isFinite(wire.reps) ? wire.reps : 1;
   }
-  return { balls, ballsThrown };
+  return { balls, played, ballsThrown };
 }
 
 export const hasActiveSteps = (steps: readonly Step[]) =>

@@ -1,0 +1,478 @@
+/* Session panel, sliders, hold button, history calendar, search, swipe (loaded after mobile.css). */
+
+/* ---------- Session summary + settings panel ---------- */
+.card.session {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+.seg.mode-inline {
+  flex-shrink: 0;
+  margin-left: 0;
+}
+.seg.mode-inline button {
+  font-size: 0.85rem;
+  padding: 6px 12px;
+}
+.session-edit-btn {
+  margin-left: auto;
+  color: var(--primary);
+  font-weight: 800;
+  min-height: 44px;
+  padding: 0 6px;
+}
+.session-summary {
+  flex-basis: 100%;
+  text-align: left;
+  font-weight: 700;
+  font-size: 0.92rem;
+  padding: 4px 2px 0;
+  line-height: 1.35;
+}
+.session-sheet .sheet-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.seg.big {
+  display: flex;
+  margin-left: 0;
+  width: 100%;
+}
+.seg.big button {
+  flex: 1;
+  min-height: 48px;
+  font-size: 1rem;
+}
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+/* ---------- Slider ---------- */
+.slider {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.slider-head,
+.field-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.slider-label {
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+.slider-value,
+.field-value {
+  font-weight: 900;
+  font-size: 1.05rem;
+  color: var(--primary);
+  min-height: 36px;
+  padding: 0 4px;
+  display: inline-flex;
+  align-items: center;
+}
+.slider-input {
+  width: 90px !important;
+  text-align: right;
+  font-weight: 800;
+}
+.slider-track-wrap {
+  position: relative;
+  height: 44px;
+}
+.slider-track,
+.slider-fill {
+  position: absolute;
+  top: 20px;
+  height: 4px;
+  border-radius: 2px;
+  pointer-events: none;
+}
+.slider-track {
+  left: 0;
+  right: 0;
+  background: var(--border);
+}
+.slider-fill {
+  background: var(--primary);
+}
+.tone-back .slider-fill {
+  background: var(--danger);
+}
+.tone-top .slider-fill {
+  background: var(--top);
+}
+.slider input[type='range'] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  background: transparent;
+  -webkit-appearance: none;
+  appearance: none;
+  touch-action: pan-y;
+}
+.slider input[type='range']::-webkit-slider-runnable-track {
+  height: 44px;
+  background: transparent;
+}
+.slider input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 28px;
+  height: 28px;
+  margin-top: 8px;
+  border-radius: 50%;
+  background: var(--primary);
+  border: 3px solid #fff;
+  box-shadow: 0 1px 5px rgba(0, 0, 0, 0.35);
+}
+.tone-back input[type='range']::-webkit-slider-thumb {
+  background: var(--danger);
+}
+.tone-top input[type='range']::-webkit-slider-thumb {
+  background: var(--top);
+}
+.slider input[type='range']::-moz-range-thumb {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--primary);
+  border: 3px solid #fff;
+}
+.slider input[type='range']:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.slider-ends {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.7rem;
+  color: var(--text-light);
+  margin-top: -6px;
+}
+.slider-help {
+  font-size: 0.75rem;
+  color: var(--text-light);
+  line-height: 1.35;
+}
+
+/* ---------- Editor additions ---------- */
+.variant {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.trajectory {
+  width: 100%;
+  height: auto;
+}
+.traj-table {
+  fill: #1f6f8b;
+}
+.traj-net {
+  fill: var(--text-light);
+}
+.traj-robot {
+  fill: var(--text);
+}
+.test-ball {
+  min-height: 50px;
+}
+.variant-actions.two {
+  grid-template-columns: repeat(2, 1fr);
+  margin-top: 0;
+}
+
+/* ---------- Hold to stop ---------- */
+.hold-btn {
+  position: relative;
+  overflow: hidden;
+  background: rgba(214, 48, 49, 0.12);
+  color: var(--danger);
+  font-weight: 800;
+  font-size: 1.05rem;
+  border-radius: 18px;
+  min-height: 56px;
+  width: 100%;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.hold-fill {
+  position: absolute;
+  inset: 0;
+  width: 0;
+  background: var(--danger);
+  opacity: 0.35;
+}
+.hold-btn.holding .hold-fill {
+  width: 100%;
+  transition: width var(--hold-ms) linear;
+}
+.hold-text {
+  position: relative;
+}
+
+/* ---------- Pass chips ---------- */
+.pass-chips {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.pass-label {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-light);
+}
+.pass-list {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: 360px;
+}
+.pass-chip {
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.pass-chip.top {
+  background: rgba(9, 132, 227, 0.15);
+  color: var(--top);
+}
+.pass-chip.back {
+  background: rgba(214, 48, 49, 0.14);
+  color: var(--danger);
+}
+
+/* ---------- History ---------- */
+.card.goal {
+  flex-direction: row;
+  align-items: center;
+  gap: 14px;
+}
+.goal-text-block {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.goal-track {
+  stroke: var(--card);
+}
+.goal-fill {
+  stroke: var(--primary);
+}
+.goal-text {
+  font-size: 14px;
+  font-weight: 900;
+  fill: var(--text);
+}
+.card.calendar {
+  margin-top: 12px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.calendar-head {
+  text-transform: capitalize;
+}
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+}
+.calendar-wd {
+  text-align: center;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--text-light);
+  text-transform: uppercase;
+}
+.calendar-day {
+  display: inline-block;
+  aspect-ratio: 1;
+  border-radius: 5px;
+  background: var(--card);
+  min-width: 12px;
+  min-height: 12px;
+}
+.calendar-day.l1 {
+  background: #ffd3c8;
+}
+.calendar-day.l2 {
+  background: #ff9b85;
+}
+.calendar-day.l3 {
+  background: var(--primary);
+}
+.calendar-day:disabled {
+  opacity: 0.3;
+}
+.calendar-day.today {
+  outline: 2px solid var(--text);
+  outline-offset: 1px;
+}
+.calendar-day.selected {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+}
+.calendar-legend {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  font-size: 0.7rem;
+  color: var(--text-light);
+}
+.calendar-legend .calendar-day {
+  width: 12px;
+  height: 12px;
+}
+
+/* ---------- Menu sections ---------- */
+.menu-section {
+  margin-bottom: 10px;
+}
+.menu-section > summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 44px;
+  margin: 6px 4px;
+}
+.menu-section > summary::-webkit-details-marker {
+  display: none;
+}
+.menu-section > summary::after {
+  content: '\25BE';
+  font-size: 1rem;
+  transition: transform 0.2s;
+}
+.menu-section[open] > summary::after {
+  transform: rotate(180deg);
+}
+
+/* ---------- Tips ---------- */
+.tips .tip {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  margin: 12px 0;
+  line-height: 1.45;
+}
+.tip-num {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--primary-dim);
+  color: var(--primary);
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ---------- Drill picker ---------- */
+.sheet.picker {
+  display: flex;
+  flex-direction: column;
+  max-height: 88dvh;
+}
+.picker-list {
+  overflow: auto;
+  flex: 1;
+  padding: 0 6px;
+}
+.picker-item input {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--primary);
+}
+
+/* ---------- Search ---------- */
+.search-bar {
+  flex-direction: column;
+  align-items: stretch;
+  padding-right: 12px;
+}
+.search-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 2px 4px 2px 12px;
+  margin-top: 8px;
+}
+.search-row svg {
+  width: 20px;
+  height: 20px;
+  color: var(--text-light);
+  flex-shrink: 0;
+}
+.search-row input {
+  border: none;
+  background: transparent;
+  flex: 1;
+  min-width: 0;
+  font-size: 1rem;
+  padding: 10px 0;
+}
+.chips.filters {
+  -webkit-mask-image: none;
+  mask-image: none;
+  flex-wrap: wrap;
+}
+.chip.filter-top.active {
+  background: var(--top);
+}
+.chip.filter-back.active {
+  background: var(--danger);
+}
+
+/* ---------- Swipe on a drill row ---------- */
+.drill-swipe {
+  position: relative;
+}
+.drill-swipe > .drill {
+  position: relative;
+  z-index: 1;
+  touch-action: pan-y;
+}
+.swipe-bg {
+  position: absolute;
+  inset: 0;
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  padding: 0 18px;
+  font-weight: 800;
+}
+.swipe-bg.fav {
+  background: #f9a825;
+  color: #2d3436;
+  justify-content: flex-start;
+}
+.swipe-bg.edit {
+  background: var(--text);
+  color: var(--bg);
+  justify-content: flex-end;
+}

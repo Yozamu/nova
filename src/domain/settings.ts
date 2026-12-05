@@ -39,6 +39,8 @@ export interface Settings {
   favoriteIds: string[];
   /** Balls per week to aim for (0 = no goal). */
   weeklyGoal: number;
+  /** The first-launch tips were seen (the menu shows them again). */
+  seenTips: boolean;
 }
 
 export function defaultLanguage(): Language {
@@ -72,6 +74,7 @@ export const defaultSettings = (): Settings => ({
   dropOffset: 0,
   favoriteIds: [],
   weeklyGoal: 0,
+  seenTips: false,
 });
 
 export const COUNTDOWN_MAX = 5;

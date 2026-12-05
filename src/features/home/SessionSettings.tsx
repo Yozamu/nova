@@ -1,89 +1,55 @@
 import { updateSettings, useApp } from '../../app/store';
 import { setIntensityOpen } from '../../app/nav';
-import { PAUSE_MAX } from '../../domain/settings';
-import type { Level } from '../../domain/types';
-import { useT } from '../../i18n';
-import { Stepper } from '../../ui/Stepper';
+import { useT, type Translate } from '../../i18n';
 
 export const fmtPct = (v: number) => (v > 0 ? `+${v}%` : `${v}%`);
 
-/** Settings of the next drill, compact: level, intensity, reps or time, pause. */
+/** "45 s", "2 min", "2 min 30". */
+export function fmtDuration(t: Translate, seconds: number): string {
+  const s = Math.round(seconds);
+  if (s < 60) return t('secondsShort', { n: s });
+  const m = Math.floor(s / 60);
+  const r = s % 60;
+  return r ? `${m} min ${String(r).padStart(2, '0')}` : t('minutesShort', { n: m });
+}
+
+/**
+ * Settings of the next drill, summed up in one line; the mode switch stays at hand,
+ * the rest opens in a panel (sliders + explanations).
+ */
 export function SessionSettings({ showLevels }: { showLevels: boolean }) {
   const t = useT();
   const s = useApp((st) => st.settings);
-  const intensity = s.speedPct !== 0 || s.bpmPct !== 0;
+  const parts = [
+    s.mode === 'reps' ? t('passesCount', { n: s.reps }) : fmtDuration(t, s.timeSeconds),
+    t('pauseShort', { n: s.pauseSeconds }),
+    ...(showLevels ? [t('levelShortN', { n: s.level })] : []),
+    ...(s.speedPct || s.bpmPct
+      ? [`${t('speedShort')} ${fmtPct(s.speedPct)} · ${t('bpmShort')} ${fmtPct(s.bpmPct)}`]
+      : []),
+  ];
   return (
     <section className="card session">
-      <div className="session-row">
-        {showLevels ? (
-          <div className="seg levels" role="radiogroup" aria-label={t('level')}>
-            <span className="seg-label">{t('level')}</span>
-            {([1, 2, 3] as Level[]).map((l) => (
-              <button
-                key={l}
-                role="radio"
-                aria-checked={s.level === l}
-                className={s.level === l ? 'active' : ''}
-                onClick={() => updateSettings({ level: l })}
-              >
-                {l}
-              </button>
-            ))}
-          </div>
-        ) : (
-          <span className="muted small">{t('singleLevelHint')}</span>
-        )}
-        <button className={`chip${intensity ? ' on' : ''}`} onClick={() => setIntensityOpen(true)}>
-          {t('intensity')}
-          {intensity && ` ${fmtPct(s.speedPct)} / ${fmtPct(s.bpmPct)}`}
+      <div className="seg mode-inline" role="tablist" aria-label={t('modeLabel')}>
+        <button
+          className={s.mode === 'reps' ? 'active' : ''}
+          onClick={() => updateSettings({ mode: 'reps' })}
+        >
+          {t('modeReps')}
+        </button>
+        <button
+          className={s.mode === 'time' ? 'active' : ''}
+          onClick={() => updateSettings({ mode: 'time' })}
+        >
+          {t('modeTime')}
         </button>
       </div>
-      <div className="controls-row">
-        <div className="seg mode" role="tablist">
-          <button
-            className={s.mode === 'reps' ? 'active' : ''}
-            onClick={() => updateSettings({ mode: 'reps' })}
-          >
-            {t('modeReps')}
-          </button>
-          <button
-            className={s.mode === 'time' ? 'active' : ''}
-            onClick={() => updateSettings({ mode: 'time' })}
-          >
-            {t('modeTime')}
-          </button>
-        </div>
-        {s.mode === 'reps' ? (
-          <Stepper
-            compact
-            label={t('count')}
-            value={s.reps}
-            step={1}
-            min={1}
-            max={999}
-            onChange={(reps) => updateSettings({ reps })}
-          />
-        ) : (
-          <Stepper
-            compact
-            label={t('timeSeconds')}
-            value={s.timeSeconds}
-            step={10}
-            min={10}
-            max={3600}
-            onChange={(timeSeconds) => updateSettings({ timeSeconds })}
-          />
-        )}
-        <Stepper
-          compact
-          label={t('pauseSeconds')}
-          value={s.pauseSeconds}
-          step={0.5}
-          min={0}
-          max={PAUSE_MAX}
-          onChange={(pauseSeconds) => updateSettings({ pauseSeconds })}
-        />
-      </div>
+      <button className="session-edit-btn" onClick={() => setIntensityOpen(true)}>
+        {t('modify')}
+      </button>
+      <button className="session-summary" onClick={() => setIntensityOpen(true)}>
+        {parts.join(' · ')}
+      </button>
     </section>
   );
 }
