@@ -132,7 +132,11 @@ export async function scanQr(): Promise<string | null> {
   if (isNative()) {
     const { BarcodeScanner, BarcodeFormat } = await import('@capacitor-mlkit/barcode-scanning');
     const { available } = await BarcodeScanner.isGoogleBarcodeScannerModuleAvailable();
-    if (!available) await BarcodeScanner.installGoogleBarcodeScannerModule();
+    if (!available) {
+      // The install only starts here (Google Play downloads the scanner); the user retries a bit later.
+      await BarcodeScanner.installGoogleBarcodeScannerModule();
+      throw new Error('scanner-installing');
+    }
     const { barcodes } = await BarcodeScanner.scan({ formats: [BarcodeFormat.QrCode] });
     return barcodes[0]?.rawValue ?? null;
   }

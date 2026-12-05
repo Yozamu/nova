@@ -88,7 +88,8 @@ export function ImportDialog() {
                         const value = await scanQr();
                         if (value) await read(value);
                       } catch (e) {
-                        setError(e instanceof Error ? e.message : String(e));
+                        const msg = e instanceof Error ? e.message : String(e);
+                        setError(msg === 'scanner-installing' ? t('scannerInstalling') : msg);
                       }
                     }}
                   >

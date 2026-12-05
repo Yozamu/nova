@@ -22,7 +22,7 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - uses: android-actions/setup-android@v3
+      # The Ubuntu runners ship the Android SDK (ANDROID_HOME); Gradle fetches missing platforms.
       - run: npm ci
       - run: npm test
       - name: Build the web app for Android

@@ -124,7 +124,10 @@ function makeConnection(demo: boolean): RobotConnection {
           connection: { status, deviceName: info?.name ?? prev.deviceName, since: Date.now(), error: null },
         });
         if (info && !demo && link?.canReconnect) {
-          updateSettings({ lastDeviceId: info.deviceId, lastDeviceName: info.name ?? null });
+          updateSettings({
+            lastDeviceId: info.deviceId,
+            lastDeviceName: info.name ?? get().settings.lastDeviceName,
+          });
         }
       } else if (status === 'disconnected') {
         if (runner.isActive) runner.stop('disconnect');
@@ -136,7 +139,12 @@ function makeConnection(demo: boolean): RobotConnection {
       }
     },
     onDone: () => runner.onRobotDone(),
-    onUnexpectedDisconnect: () => toast(tr('robotLost')),
+    onUnexpectedDisconnect: () => {
+      toast(tr('robotLost'));
+      const s = get().settings;
+      if (link?.canReconnect && !demo && s.autoReconnect && s.lastDeviceId)
+        void autoReconnect(s.lastDeviceId);
+    },
     log,
   });
 }
@@ -216,7 +224,24 @@ export async function connect(options?: { deviceId?: string }) {
   }
 }
 
+let reconnecting = false;
+
+/** After the robot dropped out (Android app): a few reconnection attempts with growing delays. */
+async function autoReconnect(deviceId: string) {
+  if (reconnecting) return;
+  reconnecting = true;
+  for (const delay of [1500, 4000, 10000]) {
+    await new Promise((r) => setTimeout(r, delay));
+    if (!reconnecting || get().connection.status !== 'disconnected') break;
+    toast(tr('reconnecting'));
+    await connect({ deviceId });
+    if (get().connection.status === 'ready') break;
+  }
+  reconnecting = false;
+}
+
 export async function disconnect() {
+  reconnecting = false;
   if (runner.isActive) runner.stop('user');
   await connection?.disconnect();
 }
