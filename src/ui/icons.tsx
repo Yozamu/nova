@@ -297,3 +297,12 @@ export const ArrowIcon = ({ dir }: { dir: 'left' | 'right' | 'up' }) => (
     <polyline points="13 6 19 12 13 18" />
   </svg>
 );
+/** Training programs: a playlist (lines and a play triangle). */
+export const ProgramsIcon = () => (
+  <svg {...base}>
+    <line x1="3" y1="6" x2="15" y2="6" />
+    <line x1="3" y1="12" x2="12" y2="12" />
+    <line x1="3" y1="18" x2="10" y2="18" />
+    <polygon points="15 12 21 15.5 15 19 15 12" fill="currentColor" />
+  </svg>
+);

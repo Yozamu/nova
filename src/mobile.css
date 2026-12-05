@@ -1104,3 +1104,158 @@ textarea {
   background: rgba(255, 255, 255, 0.25);
   opacity: 1;
 }
+
+/* Folder menu as wide as its content; the programs shortcut sits at the end of the bar. */
+.folder-menu {
+  flex: 0 1 auto;
+}
+.chip.folder-current {
+  width: auto;
+  max-width: 100%;
+}
+.folder-list {
+  right: auto;
+  min-width: 100%;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+}
+.programs-btn {
+  margin-left: auto;
+}
+
+/* ---------- Programs ---------- */
+.program-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 10px;
+}
+.sort-seg {
+  margin-left: auto;
+}
+.sort-seg button {
+  min-height: 34px;
+  padding: 4px 10px;
+  font-size: 0.82rem;
+}
+.program-item .step-head {
+  gap: 2px;
+}
+.program-item .grip {
+  width: 36px;
+  min-height: 48px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-light);
+  touch-action: none;
+  cursor: grab;
+  flex-shrink: 0;
+}
+.program-item .grip svg {
+  width: 20px;
+  height: 20px;
+}
+.program-item.dragging {
+  position: relative;
+  z-index: 3;
+  box-shadow: 0 8px 24px var(--shadow);
+}
+.program-item .step-title {
+  padding: 0 4px;
+}
+.program-item-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+.program-item-text .step-summary {
+  font-size: 0.78rem;
+}
+.program-item {
+  margin-bottom: 8px;
+}
+.program-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.program-modes {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.program-modes .seg.mode-inline button {
+  gap: 6px;
+  padding: 6px 12px;
+}
+.program-modes .seg.mode-inline button svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* Drill picker: folders that fold, rows with the mini table. */
+.picker-group {
+  border-bottom: 1px solid var(--border);
+}
+.picker-group-head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 0 14px;
+  font-weight: 800;
+  text-align: left;
+  color: var(--text);
+}
+.picker-group-head svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+.picker-group-head .count {
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(127, 127, 127, 0.18);
+}
+.picker-group-head .badge {
+  font-size: 0.72rem;
+}
+.picker-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 4px 14px 4px 18px;
+  text-align: left;
+  font-weight: 600;
+  color: var(--text);
+}
+.picker-item.on {
+  background: rgba(255, 107, 74, 0.12);
+}
+.pick-mark {
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 2px solid var(--border);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.8rem;
+  font-weight: 900;
+}
+.picker-item.on .pick-mark {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}

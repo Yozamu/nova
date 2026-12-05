@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { updateSettings, useApp } from '../../app/store';
-import { setSearch, useNav } from '../../app/nav';
+import { openScreen, setSearch, useNav } from '../../app/nav';
 import { useBack } from '../../app/back';
 import { useT, type MessageKey } from '../../i18n';
 import {
@@ -8,6 +8,7 @@ import {
   CloseIcon,
   HistoryIcon,
   MoreIcon,
+  ProgramsIcon,
   SearchIcon,
   ShuffleIcon,
   StarIcon,
@@ -111,6 +112,14 @@ export function FolderChips() {
       {shortcut(FAVORITES_ID, t('favorites'), <StarIcon filled />)}
       {shortcut(RECENTS_ID, t('recents'), <HistoryIcon />)}
       {current && <FolderMenu folders={folders} current={current} selected={!isVirtual(active)} />}
+      <button
+        className="icon-btn programs-btn"
+        aria-label={t('programs')}
+        title={t('programs')}
+        onClick={() => openScreen('programs')}
+      >
+        <ProgramsIcon />
+      </button>
       <button className="icon-btn" aria-label={t('folderActions')} onClick={() => void folderActions(t)}>
         <MoreIcon />
       </button>

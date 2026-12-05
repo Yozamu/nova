@@ -1,4 +1,5 @@
 import type { RunMode } from './runner';
+import type { ProgramSort } from './program';
 import type { Level } from './types';
 
 export const THEMES = ['auto', 'standard', 'ocean', 'forest', 'night'] as const;
@@ -42,6 +43,8 @@ export interface Settings {
   dropOffset: number;
   /** Left-handed player: forehand and backhand swap sides (drills are stored for a right-hander). */
   leftHanded: boolean;
+  /** Order of the program list. */
+  programSort: ProgramSort;
   favoriteIds: string[];
   /** Balls per week to aim for (0 = no goal). */
   weeklyGoal: number;
@@ -81,6 +84,7 @@ export const defaultSettings = (): Settings => ({
   heightOffset: 0,
   dropOffset: 0,
   leftHanded: false,
+  programSort: 'manual',
   favoriteIds: [],
   weeklyGoal: 0,
   seenTips: false,

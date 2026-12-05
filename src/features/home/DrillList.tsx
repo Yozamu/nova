@@ -1,4 +1,3 @@
-import { useRef, useState } from 'react';
 import {
   DndContext,
   PointerSensor,
@@ -20,6 +19,7 @@ import { displayName } from '../../domain/names';
 import { useT } from '../../i18n';
 import { GripIcon, MoreIcon, PlusIcon } from '../../ui/icons';
 import { vibrate } from '../../platform';
+import { useSwipeActions } from '../../ui/useSwipeActions';
 import { createDrillFlow, drillActions } from './drillActions';
 import { DrillPreview } from './DrillPreview';
 import { drillIdsFor, isVirtual } from './virtualFolders';
@@ -27,9 +27,6 @@ import { matchesSearch } from './search';
 import { folderDisplayName } from './folderName';
 import { fmtDuration } from './SessionSettings';
 import type { Drill } from '../../domain/types';
-
-const LONG_PRESS_MS = 500;
-const SWIPE_ACTION_PX = 80;
 
 export function DrillList() {
   const t = useT();
@@ -135,32 +132,15 @@ function DrillRow({
   const est = estimateDrill(drill, level, settings, settings.bpmPct);
 
   // Tap = play, long press = edit, swipe right = favorite, swipe left = edit.
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const suppressClick = useRef(false);
-  const start = useRef<{ x: number; y: number } | null>(null);
-  const swiping = useRef(false);
-  const [dx, setDx] = useState(0);
-  const cancelLongPress = () => {
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = null;
-  };
-  const endGesture = () => {
-    cancelLongPress();
-    if (swiping.current) {
-      if (dx > SWIPE_ACTION_PX) {
-        void vibrate(30);
-        toggleFavorite(drill.id);
-        toast(favorite ? t('favoriteRemoved') : t('favoriteAdded'));
-      } else if (dx < -SWIPE_ACTION_PX) {
-        void vibrate(30);
-        openEditor(drill.id);
-      }
-      suppressClick.current = true;
-    }
-    swiping.current = false;
-    start.current = null;
-    setDx(0);
-  };
+  const { dx, handlers, consumeClick } = useSwipeActions({
+    disabled: reorder,
+    onLongPress: () => openEditor(drill.id),
+    onRight: () => {
+      toggleFavorite(drill.id);
+      toast(favorite ? t('favoriteRemoved') : t('favoriteAdded'));
+    },
+    onLeft: () => openEditor(drill.id),
+  });
 
   const classes = ['drill'];
   if (settings.lastPlayedDrillId === drill.id) classes.push('last-played');
@@ -198,41 +178,13 @@ function DrillRow({
       <div
         className={classes.join(' ')}
         style={dx ? { transform: `translateX(${dx}px)`, transition: 'none' } : undefined}
-        onPointerDown={(e) => {
-          if (reorder) return;
-          start.current = { x: e.clientX, y: e.clientY };
-          suppressClick.current = false;
-          cancelLongPress();
-          timer.current = setTimeout(() => {
-            suppressClick.current = true;
-            void vibrate(30);
-            openEditor(drill.id);
-          }, LONG_PRESS_MS);
-        }}
-        onPointerMove={(e) => {
-          if (!start.current || reorder) return;
-          const mx = e.clientX - start.current.x;
-          const my = e.clientY - start.current.y;
-          if (Math.hypot(mx, my) > 10) cancelLongPress();
-          if (!swiping.current && Math.abs(mx) > 14 && Math.abs(mx) > Math.abs(my) * 1.5) {
-            swiping.current = true;
-            (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
-          }
-          if (swiping.current) setDx(Math.max(-140, Math.min(140, mx)));
-        }}
-        onPointerUp={endGesture}
-        onPointerCancel={endGesture}
-        onPointerLeave={() => !swiping.current && cancelLongPress()}
-        onContextMenu={(e) => e.preventDefault()}
+        {...handlers}
       >
         <button
           className="drill-main"
           disabled={reorder}
           onClick={() => {
-            if (suppressClick.current) {
-              suppressClick.current = false;
-              return;
-            }
+            if (consumeClick()) return;
             void vibrate(15);
             playDrill(drill.id);
           }}

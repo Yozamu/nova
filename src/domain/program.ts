@@ -19,6 +19,30 @@ export interface Program {
   name: string;
   items: ProgramItem[];
   updatedAt: string;
+  favorite?: boolean;
+}
+
+export const PROGRAM_SORTS = ['manual', 'name', 'duration'] as const;
+export type ProgramSort = (typeof PROGRAM_SORTS)[number];
+
+/**
+ * Programs as listed: favorites first, then in the chosen order ("manual" keeps the creation order).
+ * `duration` gives the estimated length of a program, in seconds.
+ */
+export function sortPrograms(
+  programs: Program[],
+  sort: ProgramSort,
+  duration: (p: Program) => number,
+  favoritesOnly = false,
+): Program[] {
+  const list = programs.filter((p) => !favoritesOnly || p.favorite);
+  const order = new Map(programs.map((p, i) => [p.id, i]));
+  return [...list].sort((a, b) => {
+    if (!!a.favorite !== !!b.favorite) return a.favorite ? -1 : 1;
+    if (sort === 'name') return a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
+    if (sort === 'duration') return duration(a) - duration(b);
+    return order.get(a.id)! - order.get(b.id)!;
+  });
 }
 
 export type ProgramPhase = 'idle' | 'drill' | 'rest';

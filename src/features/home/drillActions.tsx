@@ -8,7 +8,7 @@ import {
   updateSettings,
   useApp,
 } from '../../app/store';
-import { openScreen, setReordering } from '../../app/nav';
+import { setReordering } from '../../app/nav';
 import {
   addFolder,
   cleanName,
@@ -112,7 +112,6 @@ export async function folderActions(t: Translate) {
       : []),
     ...(folder && !folder.builtIn ? [{ value: 'rename', label: t('renameFolder') }] : []),
     { value: 'newFolder', label: t('newFolder') },
-    { value: 'programs', label: t('programs') },
     ...(folder && !folder.builtIn ? [{ value: 'delete', label: t('deleteFolder'), danger: true }] : []),
   ];
   const choice = await chooseDialog({ title: folder ? folderDisplayName(folder, t) : t('folders'), options });
@@ -141,8 +140,6 @@ export async function folderActions(t: Translate) {
       updateSettings({ activeFolderId: res.id });
       return;
     }
-    case 'programs':
-      return openScreen('programs');
     case 'delete': {
       if (folder!.drillIds.length) {
         const ok = await confirmDialog({

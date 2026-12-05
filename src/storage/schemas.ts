@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { THEMES } from '../domain/settings';
+import { PROGRAM_SORTS } from '../domain/program';
 
 const num = z.number().finite();
 
@@ -64,6 +65,7 @@ export const settingsSchema = z.object({
   heightOffset: num,
   dropOffset: num,
   leftHanded: z.boolean(),
+  programSort: z.enum(PROGRAM_SORTS),
   favoriteIds: z.array(z.string()),
   weeklyGoal: num,
   seenTips: z.boolean(),
@@ -85,6 +87,7 @@ export const programSchema = z.object({
   name: z.string().min(1).max(80),
   items: z.array(programItemSchema),
   updatedAt: z.string(),
+  favorite: z.boolean().optional(),
 });
 
 export const dayNotesSchema = z.record(

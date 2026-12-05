@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ProgramPlayer, type Program, type ProgramItem, type ProgramState } from './program';
+import { ProgramPlayer, sortPrograms, type Program, type ProgramItem, type ProgramState } from './program';
 
 const item = (id: string, restSeconds: number): ProgramItem => ({
   id,
@@ -79,5 +79,24 @@ describe('ProgramPlayer', () => {
     const t = setup(false);
     expect(t.player.start(program)).toBe(false);
     expect(t.state().phase).toBe('idle');
+  });
+});
+
+describe('program list order', () => {
+  const p = (id: string, name: string, n: number, favorite = false): Program => ({
+    id,
+    name,
+    items: Array.from({ length: n }, (_, i) => item(id + i, 0)),
+    updatedAt: '',
+    favorite,
+  });
+  const list = [p('1', 'Zeta', 3), p('2', 'alpha', 1, true), p('3', 'Beta', 2)];
+  const length = (x: Program) => x.items.length;
+
+  it('puts favorites first, then follows the chosen order', () => {
+    expect(sortPrograms(list, 'manual', length).map((x) => x.id)).toEqual(['2', '1', '3']);
+    expect(sortPrograms(list, 'name', length).map((x) => x.id)).toEqual(['2', '3', '1']);
+    expect(sortPrograms(list, 'duration', length).map((x) => x.id)).toEqual(['2', '3', '1']);
+    expect(sortPrograms(list, 'manual', length, true).map((x) => x.id)).toEqual(['2']);
   });
 });
