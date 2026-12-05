@@ -36,6 +36,8 @@ export interface Settings {
   /** Table calibration, added to every ball (height -20..20, drop -3..3). */
   heightOffset: number;
   dropOffset: number;
+  /** Left-handed player: forehand and backhand swap sides (drills are stored for a right-hander). */
+  leftHanded: boolean;
   favoriteIds: string[];
   /** Balls per week to aim for (0 = no goal). */
   weeklyGoal: number;
@@ -72,6 +74,7 @@ export const defaultSettings = (): Settings => ({
   bpmPct: 0,
   heightOffset: 0,
   dropOffset: 0,
+  leftHanded: false,
   favoriteIds: [],
   weeklyGoal: 0,
   seenTips: false,

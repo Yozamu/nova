@@ -5,10 +5,10 @@ import { PAUSE_MAX } from '../../domain/settings';
 import type { Level } from '../../domain/types';
 import { useT } from '../../i18n';
 import { Slider } from '../../ui/Slider';
-import { fmtDuration, fmtPct } from './SessionSettings';
+import { AmountSlider, fmtPct } from './SessionSettings';
 
 /** Panel with every setting of the next drill, each with a one-line explanation. */
-export function IntensitySheet() {
+export function IntensitySheet({ showLevels }: { showLevels: boolean }) {
   const t = useT();
   const open = useNav((n) => n.intensityOpen);
   const s = useApp((st) => st.settings);
@@ -40,33 +40,7 @@ export function IntensitySheet() {
             </button>
           </div>
 
-          {s.mode === 'reps' ? (
-            <Slider
-              label={t('passesLabel')}
-              value={s.reps}
-              min={1}
-              max={50}
-              step={1}
-              format={(v) => t('passesCount', { n: v })}
-              minLabel="1"
-              maxLabel="50"
-              help={t('passesHelp')}
-              onChange={(reps) => updateSettings({ reps })}
-            />
-          ) : (
-            <Slider
-              label={t('modeTime')}
-              value={s.timeSeconds}
-              min={20}
-              max={300}
-              step={10}
-              format={(v) => fmtDuration(t, v)}
-              minLabel="20 s"
-              maxLabel="5 min"
-              help={t('timeHelp')}
-              onChange={(timeSeconds) => updateSettings({ timeSeconds })}
-            />
-          )}
+          <AmountSlider />
 
           <Slider
             label={t('pauseLabel')}
@@ -79,21 +53,23 @@ export function IntensitySheet() {
             onChange={(pauseSeconds) => updateSettings({ pauseSeconds })}
           />
 
-          <div className="setting-row">
-            <span className="slider-label">{t('level')}</span>
-            <div className="seg">
-              {([1, 2, 3] as Level[]).map((l) => (
-                <button
-                  key={l}
-                  className={s.level === l ? 'active' : ''}
-                  onClick={() => updateSettings({ level: l })}
-                >
-                  {l}
-                </button>
-              ))}
+          {showLevels && (
+            <div className="setting-row">
+              <span className="slider-label">{t('level')}</span>
+              <div className="seg">
+                {([1, 2, 3] as Level[]).map((l) => (
+                  <button
+                    key={l}
+                    className={s.level === l ? 'active' : ''}
+                    onClick={() => updateSettings({ level: l })}
+                  >
+                    {l}
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
-          <div className="slider-help">{t('levelHelp')}</div>
+          )}
+          {showLevels && <div className="slider-help">{t('levelHelp')}</div>}
 
           <Slider
             label={t('intensitySpeed')}

@@ -4,7 +4,7 @@ import { useBack } from '../../app/back';
 import { isMultiLevel, stepsForLevel } from '../../domain/ball';
 import { displayName } from '../../domain/names';
 import { formatClock, useT } from '../../i18n';
-import { PauseIcon, PlayIcon } from '../../ui/icons';
+import { ArrowIcon, PauseIcon, PlayIcon } from '../../ui/icons';
 import { HoldButton } from '../../ui/HoldButton';
 import { DrillPreview } from '../home/DrillPreview';
 import { fmtPct } from '../home/SessionSettings';
@@ -171,14 +171,20 @@ function PassChips() {
   const played = useApp((s) => s.run.played);
   const side = (drop: number) =>
     drop < -2 ? t('sideLeftShort') : drop > 2 ? t('sideRightShort') : t('sideCenterShort');
+  const dir = (drop: number) => (drop < -2 ? 'left' : drop > 2 ? 'right' : 'up');
   return (
     <div className="pass-chips" aria-label={t('thisPass')}>
       <span className="pass-label">{t('thisPass')}</span>
       <div className="pass-list">
         {played.map((b, i) => (
-          <span key={i} className={`pass-chip ${b.rotation}`}>
-            {i + 1} · {b.rotation === 'top' ? t('topspin') : t('backspin')} {side(b.drop)}
-            {b.reps > 1 && ` ×${b.reps}`}
+          <span
+            key={i}
+            className={`pass-chip ${b.rotation}`}
+            aria-label={`${i + 1} ${b.rotation === 'top' ? t('topspin') : t('backspin')} ${side(b.drop)}${b.reps > 1 ? ` ×${b.reps}` : ''}`}
+          >
+            <span className="pass-num">{i + 1}</span>
+            <ArrowIcon dir={dir(b.drop)} />
+            {b.reps > 1 && <span>×{b.reps}</span>}
           </span>
         ))}
       </div>

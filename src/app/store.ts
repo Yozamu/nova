@@ -118,7 +118,13 @@ export function toast(text: string, action?: Toast['action']) {
 /** Intensity and table calibration of the session, read before each pass. */
 export function currentAdjust(): Adjust {
   const s = get().settings;
-  return { speedPct: s.speedPct, bpmPct: s.bpmPct, heightOffset: s.heightOffset, dropOffset: s.dropOffset };
+  return {
+    speedPct: s.speedPct,
+    bpmPct: s.bpmPct,
+    heightOffset: s.heightOffset,
+    dropOffset: s.dropOffset,
+    mirror: s.leftHanded,
+  };
 }
 
 const runner = new DrillRunner({

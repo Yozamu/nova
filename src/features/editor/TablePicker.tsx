@@ -1,34 +1,53 @@
 import { useRef } from 'react';
 import { clamp } from '../../protocol/physics';
+import { physicalDrop } from '../../domain/adjust';
+import { depthOf } from '../../domain/tableView';
 
 interface Props {
   drop: number;
+  /** Speed of the ball: sets how deep it is drawn. */
+  speed: number;
   scatter: number;
   rotation: 'top' | 'back';
+  leftHanded: boolean;
+  /** Names of the backhand and forehand sides. */
+  backhand: string;
+  forehand: string;
   onChange(drop: number): void;
   label: string;
 }
 
 const W = 300;
-const H = 120;
+const H = 132;
 const PAD = 16;
-const toX = (drop: number) => PAD + ((drop + 10) / 20) * (W - 2 * PAD);
+const NET = 6;
+const toX = (physical: number) => PAD + ((physical + 10) / 20) * (W - 2 * PAD);
+const toY = (speed: number) => NET + depthOf(speed) * (H - NET - 8);
 
 /**
- * Opponent's half of the table seen from above: tap or drag to choose where the ball lands
- * (−10 = left, +10 = right, 0.5 steps). The band shows the scatter.
+ * The player's half seen from above, net at the top: tap or drag to choose where the ball lands
+ * (left → right, 0.5 steps). The ball is drawn deeper when it is faster; the band shows the scatter.
+ * A left-hander sees the drill mirrored (forehand and backhand swap sides).
  */
-export function TablePicker({ drop, scatter, rotation, onChange, label }: Props) {
+export function TablePicker(p: Props) {
+  const { drop, speed, scatter, rotation, leftHanded, onChange, label } = p;
   const svg = useRef<SVGSVGElement>(null);
   const dragging = useRef(false);
+  const shown = physicalDrop(drop, leftHanded);
+  const set = (physical: number) => {
+    const stored = physicalDrop(clamp(physical, -10, 10), leftHanded);
+    if (stored !== drop) onChange(stored);
+  };
 
   const fromEvent = (e: React.PointerEvent) => {
     const rect = svg.current!.getBoundingClientRect();
     const x = ((e.clientX - rect.left) / rect.width) * W;
-    const value = clamp(Math.round(((x - PAD) / (W - 2 * PAD)) * 40 - 20) / 2, -10, 10);
-    if (value !== drop) onChange(value);
+    set(Math.round(((x - PAD) / (W - 2 * PAD)) * 40 - 20) / 2);
   };
 
+  const y = toY(speed);
+  const lo = toX(Math.max(-10, shown - scatter));
+  const hi = toX(Math.min(10, shown + scatter));
   return (
     <svg
       ref={svg}
@@ -38,11 +57,11 @@ export function TablePicker({ drop, scatter, rotation, onChange, label }: Props)
       aria-label={label}
       aria-valuemin={-10}
       aria-valuemax={10}
-      aria-valuenow={drop}
+      aria-valuenow={shown}
       tabIndex={0}
       onKeyDown={(e) => {
-        if (e.key === 'ArrowLeft') onChange(clamp(drop - 0.5, -10, 10));
-        if (e.key === 'ArrowRight') onChange(clamp(drop + 0.5, -10, 10));
+        if (e.key === 'ArrowLeft') set(shown - 0.5);
+        if (e.key === 'ArrowRight') set(shown + 0.5);
       }}
       onPointerDown={(e) => {
         dragging.current = true;
@@ -55,20 +74,19 @@ export function TablePicker({ drop, scatter, rotation, onChange, label }: Props)
     >
       <rect x="2" y="2" width={W - 4} height={H - 4} rx="6" className="tp-table" />
       <line x1={W / 2} y1="2" x2={W / 2} y2={H - 2} className="tp-line" />
-      <line x1="2" y1={H - 8} x2={W - 2} y2={H - 8} className="tp-net" />
+      <line x1="2" y1={NET} x2={W - 2} y2={NET} className="tp-net" />
+      <text x={12} y={H - 10} className="tp-side">
+        {leftHanded ? p.forehand : p.backhand}
+      </text>
+      <text x={W - 12} y={H - 10} className="tp-side end">
+        {leftHanded ? p.backhand : p.forehand}
+      </text>
       {scatter > 0 && (
-        <rect
-          x={toX(Math.max(-10, drop - scatter))}
-          y={H / 2 - 14}
-          width={toX(Math.min(10, drop + scatter)) - toX(Math.max(-10, drop - scatter))}
-          height="28"
-          rx="14"
-          className={`tp-scatter ${rotation}`}
-        />
+        <rect x={lo} y={y - 14} width={hi - lo} height="28" rx="14" className={`tp-scatter ${rotation}`} />
       )}
-      <circle cx={toX(drop)} cy={H / 2} r="12" className={`tp-ball ${rotation}`} />
-      <text x={toX(drop)} y={H / 2 + 4} className="tp-value">
-        {drop}
+      <circle cx={toX(shown)} cy={y} r="12" className={`tp-ball ${rotation}`} />
+      <text x={toX(shown)} y={y + 4} className="tp-value">
+        {Math.abs(drop)}
       </text>
     </svg>
   );

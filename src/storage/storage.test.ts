@@ -6,6 +6,7 @@ import {
   createDrill,
   deleteDrill,
   moveDrill,
+  addFolder,
   saveDrill,
   storedDrills,
   updateDrillSteps,
@@ -37,7 +38,7 @@ describe('Storage (IndexedDB)', () => {
     expect(empty.drills).toEqual([]);
     expect(empty.folders).toBeNull();
 
-    const { lib, id } = createDrill(buildLibrary([], null), 'custom-b', 'Mon exo');
+    const { lib, id } = createDrill(buildLibrary([], null), 'custom-a', 'Mon exo');
     await s.saveDrill(lib.drills[id]!);
     await s.saveFolders(lib.folders);
     await s.saveSettings({ ...defaultSettings(), reps: 25, theme: 'night' });
@@ -51,7 +52,7 @@ describe('Storage (IndexedDB)', () => {
     expect(data.settings.theme).toBe('night');
     expect(data.drills.map((d) => d.name)).toEqual(['Mon exo']);
     expect(
-      buildLibrary(data.drills, data.folders).folders.find((f) => f.id === 'custom-b')!.drillIds,
+      buildLibrary(data.drills, data.folders).folders.find((f) => f.id === 'custom-a')!.drillIds,
     ).toEqual([id]);
     expect(data.history.map((h) => h.id)).toEqual(['h1', 'h2']);
   });
@@ -95,10 +96,11 @@ describe('library', () => {
   it('moves and deletes drills', () => {
     const created = createDrill(buildLibrary([], null), 'custom-a', 'X');
     const id = created.id;
-    let lib = created.lib;
-    lib = moveDrill(lib, id, 'custom-c', 0);
+    const other = addFolder(created.lib, 'Autre');
+    let lib = other.lib;
+    lib = moveDrill(lib, id, other.id, 0);
     expect(lib.folders.find((f) => f.id === 'custom-a')!.drillIds).toEqual([]);
-    expect(lib.folders.find((f) => f.id === 'custom-c')!.drillIds).toEqual([id]);
+    expect(lib.folders.find((f) => f.id === other.id)!.drillIds).toEqual([id]);
     lib = deleteDrill(lib, id);
     expect(lib.drills[id]).toBeUndefined();
   });

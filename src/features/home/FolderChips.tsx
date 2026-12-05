@@ -1,9 +1,9 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { updateSettings, useApp } from '../../app/store';
 import { setSearch, useNav } from '../../app/nav';
 import { useBack } from '../../app/back';
 import { useT, type MessageKey } from '../../i18n';
-import { CloseIcon, MoreIcon, SearchIcon } from '../../ui/icons';
+import { CloseIcon, HistoryIcon, MoreIcon, SearchIcon, ShuffleIcon, StarIcon } from '../../ui/icons';
 import { folderActions } from './drillActions';
 import { folderDisplayName } from './folderName';
 import { SEARCH_FILTERS, type SearchFilter } from './search';
@@ -26,9 +26,10 @@ export function FolderChips() {
   const hasRecents = useApp((s) => s.history.length > 0);
   const search = useNav((n) => n.search);
   useBack(search !== null, () => setSearch(null));
-  const chips: { id: string; name: string; count?: number }[] = [
-    ...(hasFavorites ? [{ id: FAVORITES_ID, name: '★ ' + t('favorites') }] : []),
-    ...(hasRecents ? [{ id: RECENTS_ID, name: t('recents') }] : []),
+  // Favorites and recents are icons: short chips, so every folder fits without scrolling.
+  const chips: { id: string; name: string; icon?: ReactNode; count?: number }[] = [
+    ...(hasFavorites ? [{ id: FAVORITES_ID, name: t('favorites'), icon: <StarIcon filled /> }] : []),
+    ...(hasRecents ? [{ id: RECENTS_ID, name: t('recents'), icon: <HistoryIcon /> }] : []),
     ...folders.map((f) => ({
       id: f.id,
       name: folderDisplayName(f, t),
@@ -70,9 +71,16 @@ export function FolderChips() {
               key={f}
               className={`chip filter-${f}${search.filters.includes(f) ? ' active' : ''}`}
               aria-pressed={search.filters.includes(f)}
+              aria-label={t(FILTER_KEYS[f])}
               onClick={() => toggle(f)}
             >
-              {t(FILTER_KEYS[f])}
+              {f === 'random' ? (
+                <span className="chip-icon" title={t(FILTER_KEYS[f])}>
+                  <ShuffleIcon />
+                </span>
+              ) : (
+                t(FILTER_KEYS[f])
+              )}
             </button>
           ))}
         </div>
@@ -93,11 +101,13 @@ export function FolderChips() {
         {chips.map((c) => (
           <button
             key={c.id}
-            className={`chip${c.id === active ? ' active' : ''}`}
+            className={`chip${c.id === active ? ' active' : ''}${c.icon ? ' icon-chip' : ''}`}
             aria-pressed={c.id === active}
+            aria-label={c.icon ? c.name : undefined}
+            title={c.icon ? c.name : undefined}
             onClick={() => updateSettings({ activeFolderId: c.id })}
           >
-            {c.name}
+            {c.icon ?? c.name}
             {c.count !== undefined && <span className="count">{c.count}</span>}
           </button>
         ))}

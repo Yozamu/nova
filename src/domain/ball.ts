@@ -85,7 +85,41 @@ export function stepsForLevel(drill: Drill, level: Level): Step[] {
   return drill.levels[level - 1] ?? [];
 }
 
-export const isMultiLevel = (drill: Drill) => drill.levels.length > 1;
+const distinct = new WeakMap<Step[][], boolean>();
+
+/**
+ * True when the drill has several versions that really differ. Factory drills of the "Combined" and
+ * "Complex" sets store three identical versions: for them the level changes nothing and is not offered.
+ */
+export function isMultiLevel(drill: Pick<Drill, 'levels'>): boolean {
+  if (drill.levels.length < 2) return false;
+  let v = distinct.get(drill.levels);
+  if (v === undefined) {
+    const first = JSON.stringify(drill.levels[0]);
+    v = drill.levels.some((l) => JSON.stringify(l) !== first);
+    distinct.set(drill.levels, v);
+  }
+  return v;
+}
+
+const clampBpm = (bpm: number) => Math.min(90, Math.max(30, Math.round(bpm)));
+
+/**
+ * Turns a single sequence into three levels: level 2 and 3 start as copies with +15 % and +30 %
+ * cadence, to be adjusted freely afterwards.
+ */
+export function makeLevels(steps: Step[]): Step[][] {
+  const faster = (pct: number) =>
+    steps.map((s) => ({
+      ...s,
+      variants: s.variants.map((b) => {
+        const ball: Ball = { ...b, bpm: clampBpm(b.bpm * (1 + pct / 100)) };
+        delete ball.exact;
+        return ball;
+      }),
+    }));
+  return [structuredClone(steps), faster(15), faster(30)];
+}
 
 export function countBalls(steps: Step[]): number {
   return steps.filter((s) => s.active).reduce((n, s) => n + (s.variants[0]?.reps ?? 1), 0);

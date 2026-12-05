@@ -1,6 +1,9 @@
+import type { ReactNode } from 'react';
 import { updateSettings, useApp } from '../../app/store';
 import { setIntensityOpen } from '../../app/nav';
 import { useT, type Translate } from '../../i18n';
+import { Slider } from '../../ui/Slider';
+import { ClockIcon, GaugeIcon, LevelIcon, PauseIcon, PulseIcon, RepeatIcon, TuneIcon } from '../../ui/icons';
 
 export const fmtPct = (v: number) => (v > 0 ? `+${v}%` : `${v}%`);
 
@@ -13,42 +16,101 @@ export function fmtDuration(t: Translate, seconds: number): string {
   return r ? `${m} min ${String(r).padStart(2, '0')}` : t('minutesShort', { n: m });
 }
 
+/** The passes / duration slider, shared by the home card and the settings panel. */
+export function AmountSlider({ inline }: { inline?: boolean }) {
+  const t = useT();
+  const s = useApp((st) => st.settings);
+  return s.mode === 'reps' ? (
+    <Slider
+      inline={inline}
+      label={t('passesLabel')}
+      value={s.reps}
+      min={1}
+      max={50}
+      step={1}
+      format={(v) => t('passesCount', { n: v })}
+      minLabel="1"
+      maxLabel="50"
+      help={inline ? undefined : t('passesHelp')}
+      onChange={(reps) => updateSettings({ reps })}
+    />
+  ) : (
+    <Slider
+      inline={inline}
+      label={t('modeTime')}
+      value={s.timeSeconds}
+      min={20}
+      max={300}
+      step={10}
+      format={(v) => fmtDuration(t, v)}
+      minLabel="20 s"
+      maxLabel="5 min"
+      help={inline ? undefined : t('timeHelp')}
+      onChange={(timeSeconds) => updateSettings({ timeSeconds })}
+    />
+  );
+}
+
 /**
- * Settings of the next drill, summed up in one line; the mode switch stays at hand,
- * the rest opens in a panel (sliders + explanations).
+ * Settings of the next drill: the mode and its amount (passes or duration) stay at hand,
+ * the rest is summed up in one line that opens the full panel.
  */
 export function SessionSettings({ showLevels }: { showLevels: boolean }) {
   const t = useT();
   const s = useApp((st) => st.settings);
-  const parts = [
-    s.mode === 'reps' ? t('passesCount', { n: s.reps }) : fmtDuration(t, s.timeSeconds),
-    t('pauseShort', { n: s.pauseSeconds }),
-    ...(showLevels ? [t('levelShortN', { n: s.level })] : []),
-    ...(s.speedPct || s.bpmPct
-      ? [`${t('speedShort')} ${fmtPct(s.speedPct)} · ${t('bpmShort')} ${fmtPct(s.bpmPct)}`]
+  // Each setting as an icon and its value; the full names stay for screen readers.
+  const parts: { key: string; icon: ReactNode; text: string; label: string }[] = [
+    {
+      key: 'pause',
+      icon: <PauseIcon />,
+      text: t('secondsShort', { n: s.pauseSeconds }),
+      label: t('pauseLabel'),
+    },
+    ...(showLevels ? [{ key: 'level', icon: <LevelIcon />, text: String(s.level), label: t('level') }] : []),
+    ...(s.speedPct
+      ? [{ key: 'speed', icon: <GaugeIcon />, text: fmtPct(s.speedPct), label: t('intensitySpeed') }]
+      : []),
+    ...(s.bpmPct
+      ? [{ key: 'bpm', icon: <PulseIcon />, text: fmtPct(s.bpmPct), label: t('intensityBpm') }]
       : []),
   ];
   return (
     <section className="card session">
-      <div className="seg mode-inline" role="tablist" aria-label={t('modeLabel')}>
-        <button
-          className={s.mode === 'reps' ? 'active' : ''}
-          onClick={() => updateSettings({ mode: 'reps' })}
-        >
-          {t('modeReps')}
-        </button>
-        <button
-          className={s.mode === 'time' ? 'active' : ''}
-          onClick={() => updateSettings({ mode: 'time' })}
-        >
-          {t('modeTime')}
-        </button>
+      <div className="session-top">
+        <div className="seg mode-inline" role="tablist" aria-label={t('modeLabel')}>
+          <button
+            className={s.mode === 'reps' ? 'active' : ''}
+            aria-label={t('modeReps')}
+            title={t('modeReps')}
+            onClick={() => updateSettings({ mode: 'reps' })}
+          >
+            <RepeatIcon />
+          </button>
+          <button
+            className={s.mode === 'time' ? 'active' : ''}
+            aria-label={t('modeTime')}
+            title={t('modeTime')}
+            onClick={() => updateSettings({ mode: 'time' })}
+          >
+            <ClockIcon />
+          </button>
+        </div>
+        <div className="session-amount">
+          <AmountSlider inline />
+        </div>
       </div>
-      <button className="session-edit-btn" onClick={() => setIntensityOpen(true)}>
-        {t('modify')}
-      </button>
       <button className="session-summary" onClick={() => setIntensityOpen(true)}>
-        {parts.join(' · ')}
+        <span className="session-parts">
+          {parts.map((p) => (
+            <span key={p.key} className="session-part" aria-label={`${p.label} ${p.text}`}>
+              {p.icon}
+              {p.text}
+            </span>
+          ))}
+        </span>
+        <span className="session-edit" aria-label={t('sessionSettings')}>
+          <TuneIcon />
+        </span>
       </button>
     </section>
   );

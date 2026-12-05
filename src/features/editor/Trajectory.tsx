@@ -1,4 +1,5 @@
 import type { Ball } from '../../domain/types';
+import { depthOf } from '../../domain/tableView';
 
 /**
  * Side view of the ball's path, for orientation only: the robot does not tell the real path.
@@ -11,8 +12,8 @@ export function Trajectory({ ball, label }: { ball: Ball; label: string }) {
   const netX = W / 2;
   const startX = 20;
   const startY = 54;
-  // Landing point: further with speed (stays on the far half).
-  const landX = netX + 30 + (ball.speed / 10) * (W - netX - 50);
+  // Landing point: further with speed, at the same depth as on the top views.
+  const landX = netX + depthOf(ball.speed) * (W - netX - 10);
   // Apex: higher with "height"; topspin dips earlier, backspin floats.
   const apexY = Math.max(6, 46 - ((ball.height + 50) / 150) * 40 - (ball.rotation === 'back' ? 4 : 0));
   const ctrlX = ball.rotation === 'top' ? netX - 30 : netX + 10;

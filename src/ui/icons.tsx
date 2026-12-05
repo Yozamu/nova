@@ -138,3 +138,148 @@ export const SearchIcon = () => (
     <line x1="16.5" y1="16.5" x2="21" y2="21" />
   </svg>
 );
+export const ClockIcon = () => (
+  <svg {...base}>
+    <circle cx="12" cy="12" r="9" />
+    <polyline points="12 7 12 12 15.5 14" />
+  </svg>
+);
+/** Passes / repetitions. */
+export const RepeatIcon = () => (
+  <svg {...base}>
+    <polyline points="17 2 21 6 17 10" />
+    <path d="M3 11V9a3 3 0 0 1 3-3h15" />
+    <polyline points="7 22 3 18 7 14" />
+    <path d="M21 13v2a3 3 0 0 1-3 3H3" />
+  </svg>
+);
+/** Settings sliders. */
+export const TuneIcon = () => (
+  <svg {...base}>
+    <path d="M4 7h3M11 7h9M4 17h9M17 17h3" />
+    <circle cx="9" cy="7" r="2.2" />
+    <circle cx="15" cy="17" r="2.2" />
+  </svg>
+);
+export const StarIcon = ({ filled }: { filled?: boolean }) => (
+  <svg {...base} strokeWidth={2}>
+    <polygon
+      points="12 2.5 14.9 8.6 21.5 9.4 16.6 13.9 17.9 20.5 12 17.2 6.1 20.5 7.4 13.9 2.5 9.4 9.1 8.6"
+      fill={filled ? 'currentColor' : 'none'}
+    />
+  </svg>
+);
+export const ShuffleIcon = () => (
+  <svg {...base}>
+    <polyline points="16 3 21 3 21 8" />
+    <line x1="4" y1="20" x2="21" y2="3" />
+    <polyline points="21 16 21 21 16 21" />
+    <line x1="15" y1="15" x2="21" y2="21" />
+    <line x1="4" y1="4" x2="9" y2="9" />
+  </svg>
+);
+/** Automatic test. */
+export const BoltIcon = () => (
+  <svg {...base}>
+    <polygon points="13 2 4 14 12 14 11 22 20 10 12 10 13 2" />
+  </svg>
+);
+/** A ball with a plus: add a variant. */
+export const VariantIcon = () => (
+  <svg {...base}>
+    <circle cx="9" cy="13" r="6" />
+    <path d="M13.5 5.5A6 6 0 0 1 21 11" />
+    <line x1="18" y1="16" x2="18" y2="22" />
+    <line x1="15" y1="19" x2="21" y2="19" />
+  </svg>
+);
+/** Difficulty level. */
+export const LevelIcon = () => (
+  <svg {...base}>
+    <line x1="6" y1="20" x2="6" y2="15" />
+    <line x1="12" y1="20" x2="12" y2="10" />
+    <line x1="18" y1="20" x2="18" y2="4" />
+  </svg>
+);
+/** Speed. */
+export const GaugeIcon = () => (
+  <svg {...base}>
+    <path d="M3.5 17a9 9 0 1 1 17 0" />
+    <line x1="12" y1="15" x2="16.5" y2="9.5" />
+  </svg>
+);
+/** Rhythm (balls per minute). */
+export const PulseIcon = () => (
+  <svg {...base}>
+    <polyline points="2 12 6 12 9 5 15 19 18 12 22 12" />
+  </svg>
+);
+export const TransferIcon = () => (
+  <svg {...base}>
+    <polyline points="17 3 21 7 17 11" />
+    <line x1="21" y1="7" x2="8" y2="7" />
+    <polyline points="7 13 3 17 7 21" />
+    <line x1="3" y1="17" x2="16" y2="17" />
+  </svg>
+);
+export const TargetIcon = () => (
+  <svg {...base}>
+    <circle cx="12" cy="12" r="9" />
+    <circle cx="12" cy="12" r="5" />
+    <circle cx="12" cy="12" r="1" fill="currentColor" />
+  </svg>
+);
+export const CrosshairIcon = () => (
+  <svg {...base}>
+    <circle cx="12" cy="12" r="8" />
+    <path d="M12 2v5M12 17v5M2 12h5M17 12h5" />
+  </svg>
+);
+export const PaletteIcon = () => (
+  <svg {...base}>
+    <path d="M12 3a9 9 0 1 0 0 18c1.2 0 1.8-.8 1.8-1.7 0-.5-.2-.9-.5-1.2-.3-.4-.5-.8-.5-1.3 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4C21 6.6 17 3 12 3z" />
+    <circle cx="7.5" cy="11" r="1" fill="currentColor" />
+    <circle cx="10" cy="7" r="1" fill="currentColor" />
+    <circle cx="15" cy="7.5" r="1" fill="currentColor" />
+  </svg>
+);
+export const DatabaseIcon = () => (
+  <svg {...base}>
+    <ellipse cx="12" cy="5" rx="8" ry="3" />
+    <path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5" />
+    <path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3" />
+  </svg>
+);
+export const InfoIcon = () => (
+  <svg {...base}>
+    <circle cx="12" cy="12" r="9" />
+    <line x1="12" y1="11" x2="12" y2="16" />
+    <circle cx="12" cy="7.5" r="0.6" fill="currentColor" />
+  </svg>
+);
+export const ListIcon = () => (
+  <svg {...base}>
+    <line x1="9" y1="6" x2="20" y2="6" />
+    <line x1="9" y1="12" x2="20" y2="12" />
+    <line x1="9" y1="18" x2="20" y2="18" />
+    <circle cx="4.5" cy="6" r="1" fill="currentColor" />
+    <circle cx="4.5" cy="12" r="1" fill="currentColor" />
+    <circle cx="4.5" cy="18" r="1" fill="currentColor" />
+  </svg>
+);
+export const BulbIcon = () => (
+  <svg {...base}>
+    <path d="M9 18h6M10 22h4" />
+    <path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1V17h6v-.2c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z" />
+  </svg>
+);
+/** Side of the table where a ball went (left, center, right). */
+export const ArrowIcon = ({ dir }: { dir: 'left' | 'right' | 'up' }) => (
+  <svg
+    {...base}
+    style={{ transform: dir === 'left' ? 'rotate(180deg)' : dir === 'up' ? 'rotate(-90deg)' : undefined }}
+  >
+    <line x1="5" y1="12" x2="19" y2="12" />
+    <polyline points="13 6 19 12 13 18" />
+  </svg>
+);

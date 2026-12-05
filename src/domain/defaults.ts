@@ -120,7 +120,12 @@ export function factoryDrills(): Drill[] {
   return Object.keys(FACTORY_RAW).map((id) => factoryDrill(id)!);
 }
 
+/**
+ * The original app had three fixed custom sets (A, B, C). Only the first one is created now (shown as
+ * "Mine"); B and C come back when a CSV of the original app uses them, and the user can add folders.
+ */
 export const CUSTOM_FOLDER_IDS = ['custom-a', 'custom-b', 'custom-c'] as const;
+export const LEGACY_EMPTY_SETS: Record<string, string> = { 'custom-b': 'Custom B', 'custom-c': 'Custom C' };
 
 export function defaultFolders(): Folder[] {
   return [
@@ -128,7 +133,5 @@ export function defaultFolders(): Folder[] {
     { id: 'combined', name: 'Combined', builtIn: true, drillIds: [...FACTORY_FOLDERS.combined] },
     { id: 'complex', name: 'Complex', builtIn: true, drillIds: [...FACTORY_FOLDERS.complex] },
     { id: 'custom-a', name: 'Custom A', builtIn: false, drillIds: [] },
-    { id: 'custom-b', name: 'Custom B', builtIn: false, drillIds: [] },
-    { id: 'custom-c', name: 'Custom C', builtIn: false, drillIds: [] },
   ];
 }

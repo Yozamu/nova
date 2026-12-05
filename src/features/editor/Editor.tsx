@@ -10,7 +10,7 @@ import {
   useApp,
 } from '../../app/store';
 import { useBack } from '../../app/back';
-import { maxScatterFor, newStep } from '../../domain/ball';
+import { isMultiLevel, makeLevels, maxScatterFor, newStep } from '../../domain/ball';
 import { cleanName, createDrill, deleteDrill, isModifiedFactory, saveDrill } from '../../domain/library';
 import { factoryDrill } from '../../domain/defaults';
 import { displayName } from '../../domain/names';
@@ -20,7 +20,11 @@ import { useT, type Translate } from '../../i18n';
 import { chooseDialog, confirmDialog, promptDialog } from '../../ui/dialogs';
 import {
   BackIcon,
+  BoltIcon,
   ChevronIcon,
+  LevelIcon,
+  ShuffleIcon,
+  VariantIcon,
   PlayIcon,
   CopyIcon,
   PencilIcon,
@@ -34,7 +38,8 @@ import { Slider } from '../../ui/Slider';
 import { Trajectory } from './Trajectory';
 import { Switch } from '../../ui/Switch';
 import { nameValidator } from '../home/drillActions';
-import { DrillPreview } from '../home/DrillPreview';
+import { TableOverview } from './TableOverview';
+import { strokeOf } from '../../domain/tableView';
 import { openShare } from '../share/shareState';
 import { TablePicker } from './TablePicker';
 import { folderDisplayName } from '../home/folderName';
@@ -66,8 +71,11 @@ function EditorScreen({ original }: { original: Drill }) {
   const level = useApp((s) => s.settings.level);
   const lang = useApp((s) => s.settings.language);
   const connected = useApp((s) => s.connection.status === 'ready');
+  const leftHanded = useApp((s) => s.settings.leftHanded);
   const [draft, setDraft] = useState<Drill>(() => clone(original));
-  const multi = draft.levels.length > 1;
+  // Levels are shown only when the versions differ (or the user just asked for 3 levels).
+  // Identical versions (factory "Combined" / "Complex" drills) are edited together.
+  const [multi, setMulti] = useState(() => isMultiLevel(original));
   const [levelIndex, setLevelIndex] = useState(multi ? level - 1 : 0);
   const steps = draft.levels[levelIndex] ?? [];
   const dirty = useMemo(() => JSON.stringify(draft) !== JSON.stringify(original), [draft, original]);
@@ -89,7 +97,31 @@ function EditorScreen({ original }: { original: Drill }) {
   }, []);
 
   const setSteps = (fn: (steps: Step[]) => Step[]) =>
-    setDraft((d) => ({ ...d, levels: d.levels.map((l, i) => (i === levelIndex ? fn(clone(l)) : l)) }));
+    setDraft((d) => {
+      if (!multi) {
+        const next = fn(clone(d.levels[0] ?? []));
+        return { ...d, levels: d.levels.map(() => clone(next)) };
+      }
+      return { ...d, levels: d.levels.map((l, i) => (i === levelIndex ? fn(clone(l)) : l)) };
+    });
+
+  const toggleLevels = async () => {
+    if (!multi) {
+      setDraft((d) => ({ ...d, levels: makeLevels(d.levels[0] ?? []) }));
+      setMulti(true);
+      setLevelIndex(0);
+      return;
+    }
+    const n = levelIndex + 1;
+    if (
+      isMultiLevel(draft) &&
+      !(await confirmDialog({ message: t('keepOneLevel', { n }), confirmLabel: t('keepOneLevelConfirm') }))
+    )
+      return;
+    setDraft((d) => ({ ...d, levels: [clone(d.levels[levelIndex] ?? [])] }));
+    setMulti(false);
+    setLevelIndex(0);
+  };
 
   // "Test auto": sends the ball being adjusted 1 s after the last change (off by default).
   const [autoTest, setAutoTest] = useState(false);
@@ -155,7 +187,14 @@ function EditorScreen({ original }: { original: Drill }) {
     const created = createDrill(lib, folderId, cleanName(name)!, steps, draft.shuffle);
     commitLib(created.lib);
     updateSettings({ activeFolderId: folderId });
-    toast(t('savedTo', { folder: lib.folders.find((f) => f.id === folderId)!.name }));
+    toast(
+      t('savedTo', {
+        folder: folderDisplayName(
+          lib.folders.find((f) => f.id === folderId)!,
+          t,
+        ),
+      }),
+    );
     openEditor(created.id);
   };
 
@@ -173,50 +212,98 @@ function EditorScreen({ original }: { original: Drill }) {
 
   return (
     <div className="screen" role="dialog" aria-modal aria-label={t('editorTitle')}>
-      <header className="screen-header">
-        <button className="icon-btn" aria-label={t('close')} onClick={() => void close()}>
-          <BackIcon />
-        </button>
-        <h2>{displayName(draft, lang)}</h2>
-        {!draft.builtIn && (
-          <button className="icon-btn" aria-label={t('rename')} onClick={() => void rename()}>
-            <PencilIcon />
+      <div className="editor-sticky">
+        <header className="screen-header">
+          <button className="icon-btn" aria-label={t('close')} onClick={() => void close()}>
+            <BackIcon />
           </button>
-        )}
-        <button
-          className="icon-btn"
-          aria-label={t('share')}
-          onClick={() => openShare({ kind: 'drill', id: draft.id })}
-          disabled={dirty}
-        >
-          <ShareIcon />
-        </button>
-      </header>
+          <h2>{displayName(draft, lang)}</h2>
+          {!draft.builtIn && (
+            <button className="icon-btn" aria-label={t('rename')} onClick={() => void rename()}>
+              <PencilIcon />
+            </button>
+          )}
+          <button
+            className="icon-btn"
+            aria-label={t('share')}
+            onClick={() => openShare({ kind: 'drill', id: draft.id })}
+            disabled={dirty}
+          >
+            <ShareIcon />
+          </button>
+        </header>
+        <div className="editor-overview">
+          <TableOverview
+            steps={steps}
+            leftHanded={leftHanded}
+            open={open}
+            label={t('tableOverview')}
+            onPick={(i) => {
+              setOpen(new Set([i]));
+              requestAnimationFrame(() =>
+                document
+                  .getElementById(`step-${i}`)
+                  ?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }),
+              );
+            }}
+          />
+        </div>
+      </div>
 
       <div className="editor-body">
         <div className="editor-toolbar">
-          <DrillPreview steps={steps} width={84} height={44} />
           {multi && (
-            <div className="level-tabs" role="tablist" aria-label={t('level')}>
+            <div className="seg level-seg" role="tablist" aria-label={t('level')} title={t('level')}>
+              <span className="seg-label">{t('levelPrefix')}</span>
               {draft.levels.map((_, i) => (
-                <button key={i} className={i === levelIndex ? 'active' : ''} onClick={() => setLevelIndex(i)}>
-                  {t('levelTab', { n: i + 1 })}
+                <button
+                  key={i}
+                  className={i === levelIndex ? 'active' : ''}
+                  aria-label={t('levelTab', { n: i + 1 })}
+                  onClick={() => setLevelIndex(i)}
+                >
+                  {i + 1}
                 </button>
               ))}
             </div>
           )}
-          {steps.length > 1 && (
-            <button className="toggle-row" onClick={() => setDraft((d) => ({ ...d, shuffle: !d.shuffle }))}>
-              {t('shuffleBalls')} <Switch on={draft.shuffle} />
+          <div className="toolbar-toggles">
+            <button
+              className={`icon-toggle${multi ? ' on' : ''}`}
+              aria-pressed={multi}
+              aria-label={t('threeLevels')}
+              title={t('threeLevels')}
+              onClick={() => void toggleLevels()}
+            >
+              <LevelIcon />
             </button>
-          )}
-          <button className="toggle-row" onClick={() => setAutoTest((v) => !v)} title={t('autoTestHelp')}>
-            {t('autoTest')} <Switch on={autoTest} />
-          </button>
+            {steps.length > 1 && (
+              <button
+                className={`icon-toggle${draft.shuffle ? ' on' : ''}`}
+                aria-pressed={draft.shuffle}
+                aria-label={t('shuffleBalls')}
+                title={t('shuffleBalls')}
+                onClick={() => setDraft((d) => ({ ...d, shuffle: !d.shuffle }))}
+              >
+                <ShuffleIcon />
+              </button>
+            )}
+            <button
+              className={`icon-toggle${autoTest ? ' on' : ''}`}
+              aria-pressed={autoTest}
+              aria-label={t('autoTest')}
+              title={t('autoTestHelp')}
+              onClick={() => setAutoTest((v) => !v)}
+            >
+              <BoltIcon />
+            </button>
+          </div>
         </div>
 
+        {multi && <p className="slider-help levels-hint">{t('threeLevelsHint')}</p>}
+
         {steps.map((step, si) => (
-          <div key={si}>
+          <div key={si} id={`step-${si}`} className="step-anchor">
             {si > 0 && (
               <div className="between">
                 <button
@@ -235,6 +322,7 @@ function EditorScreen({ original }: { original: Drill }) {
             )}
             <StepCard
               t={t}
+              leftHanded={leftHanded}
               index={si}
               step={step}
               open={open.has(si)}
@@ -304,7 +392,10 @@ function EditorScreen({ original }: { original: Drill }) {
               className="btn btn-ghost"
               onClick={() => {
                 const fresh = factoryDrill(draft.id);
-                if (fresh) setDraft({ ...fresh, updatedAt: draft.updatedAt });
+                if (!fresh) return;
+                setDraft({ ...fresh, updatedAt: draft.updatedAt });
+                setMulti(isMultiLevel(fresh));
+                if (!isMultiLevel(fresh)) setLevelIndex(0);
               }}
             >
               {t('restoreFactoryShort')}
@@ -331,6 +422,7 @@ function EditorScreen({ original }: { original: Drill }) {
 
 interface StepProps {
   t: Translate;
+  leftHanded: boolean;
   index: number;
   step: Step;
   open: boolean;
@@ -346,10 +438,17 @@ interface StepProps {
   onTest(ball: Ball): void;
 }
 
+/** "Revers 5", "Coup droit 3", "Centre": the stroke, whichever hand the player uses. */
+function sideLabel(t: Translate, drop: number): string {
+  const stroke = strokeOf(drop);
+  if (stroke === 'center') return drop === 0 ? t('sideCenter') : `${t('sideCenter')} ${drop}`;
+  return `${t(stroke)} ${Math.abs(drop)}`;
+}
+
 function StepCard(p: StepProps) {
   const { t, index, step, open } = p;
   const first = step.variants[0]!;
-  const side = first.drop < -2 ? t('sideLeft') : first.drop > 2 ? t('sideRight') : t('sideCenter');
+  const side = sideLabel(t, first.drop);
   return (
     <section className={`step${step.active ? '' : ' inactive'}${open ? ' open' : ''}`}>
       <div className="step-head">
@@ -358,7 +457,7 @@ function StepCard(p: StepProps) {
           <span className="title">{t('ball', { n: index + 1 })}</span>
           {!open && (
             <span className="step-summary ellipsis">
-              {side} {first.drop} · {ballSummary(t, first)}
+              {side} · {ballSummary(t, first)}
               {step.variants.length > 1 && ` · +${step.variants.length - 1} ${t('variantsShort')}`}
               {step.scatter > 0 && ` · ±${step.scatter}`}
             </span>
@@ -394,14 +493,18 @@ function StepCard(p: StepProps) {
               <div className="field-head">
                 <span className="slider-label">{t('placement')}</span>
                 <span className="field-value">
-                  {b.drop < -2 ? t('sideLeft') : b.drop > 2 ? t('sideRight') : t('sideCenter')} {b.drop}
+                  {sideLabel(t, b.drop)}
                   {vi === 0 && step.scatter > 0 && ` · ±${step.scatter}`}
                 </span>
               </div>
               <TablePicker
                 drop={b.drop}
+                speed={b.speed}
                 scatter={vi === 0 ? step.scatter : 0}
                 rotation={b.rotation}
+                leftHanded={p.leftHanded}
+                backhand={t('backhand')}
+                forehand={t('forehand')}
                 label={t('placement')}
                 onChange={(drop) => p.onBall(vi, { drop })}
               />
@@ -470,32 +573,38 @@ function StepCard(p: StepProps) {
                   />
                 </div>
               </div>
-              <button
-                className="btn btn-primary btn-block test-ball"
-                disabled={!p.connected || !step.active}
-                onClick={() => p.onTest(b)}
-              >
-                <PlayIcon /> {t('testThisBall')}
-              </button>
-              <div className="variant-actions two">
-                <button className="btn btn-ghost" onClick={() => p.onAddVariant(vi)}>
-                  {t('addVariant')}
-                </button>
+              <div className="ball-actions">
                 <button
-                  className="btn btn-ghost danger-text"
+                  className="ball-action primary"
+                  disabled={!p.connected || !step.active}
+                  title={t('testThisBall')}
+                  onClick={() => p.onTest(b)}
+                >
+                  <PlayIcon />
+                  <span>{t('actionTest')}</span>
+                </button>
+                <button className="ball-action" title={t('addVariant')} onClick={() => p.onAddVariant(vi)}>
+                  <VariantIcon />
+                  <span>{t('actionVariant')}</span>
+                </button>
+                {vi === step.variants.length - 1 && (
+                  <button className="ball-action" title={t('duplicateBall')} onClick={p.onDuplicate}>
+                    <CopyIcon />
+                    <span>{t('actionDuplicate')}</span>
+                  </button>
+                )}
+                <button
+                  className="ball-action danger"
                   disabled={!p.canDelete}
+                  title={t('delete')}
                   onClick={() => p.onDelete(vi)}
                 >
-                  {t('delete')}
+                  <TrashIcon />
+                  <span>{t('delete')}</span>
                 </button>
               </div>
             </div>
           ))}
-          <div className="step-foot">
-            <button className="btn btn-ghost" onClick={p.onDuplicate}>
-              <CopyIcon /> {t('duplicateBall')}
-            </button>
-          </div>
         </>
       )}
     </section>

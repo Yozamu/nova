@@ -17,6 +17,8 @@ interface Props {
   maxLabel?: string;
   /** Fills from the middle (for ± values). */
   centered?: boolean;
+  /** One line: track then value, no label shown (the label stays for screen readers). */
+  inline?: boolean;
 }
 
 /**
@@ -36,6 +38,7 @@ export function Slider({
   minLabel,
   maxLabel,
   centered,
+  inline,
 }: Props) {
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState(String(value));
@@ -51,50 +54,64 @@ export function Slider({
   const fillFrom = Math.min(zero, pct);
   const fillTo = Math.max(zero, pct);
 
+  const valueEl = editing ? (
+    <input
+      className="slider-input"
+      type="text"
+      inputMode="decimal"
+      autoFocus
+      aria-label={label}
+      value={text}
+      onChange={(e) => setText(e.target.value)}
+      onBlur={() => {
+        setEditing(false);
+        const v = parseFloat(text.replace(',', '.'));
+        if (Number.isFinite(v)) onChange(clampRound(v));
+      }}
+      onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
+    />
+  ) : (
+    <button
+      type="button"
+      className="slider-value"
+      onClick={() => setEditing(true)}
+      aria-label={`${label} : ${format ? format(value) : value}`}
+    >
+      {format ? format(value) : value}
+    </button>
+  );
+  const track = (
+    <div className="slider-track-wrap">
+      <div className="slider-track" />
+      <div className="slider-fill" style={{ left: `${fillFrom}%`, width: `${fillTo - fillFrom}%` }} />
+      <input
+        type="range"
+        min={min}
+        max={max}
+        step={step}
+        value={Math.min(max, Math.max(min, value))}
+        aria-label={label}
+        onChange={(e) => onChange(clampRound(Number(e.target.value)))}
+      />
+    </div>
+  );
+
+  if (inline) {
+    return (
+      <div className={`slider inline tone-${tone}`}>
+        {track}
+        {valueEl}
+      </div>
+    );
+  }
+
   return (
     <div className={`slider tone-${tone}`}>
       <div className="slider-head">
         <span className="slider-label">{label}</span>
-        {editing ? (
-          <input
-            className="slider-input"
-            type="text"
-            inputMode="decimal"
-            autoFocus
-            aria-label={label}
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            onBlur={() => {
-              setEditing(false);
-              const v = parseFloat(text.replace(',', '.'));
-              if (Number.isFinite(v)) onChange(clampRound(v));
-            }}
-            onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
-          />
-        ) : (
-          <button
-            type="button"
-            className="slider-value"
-            onClick={() => setEditing(true)}
-            aria-label={`${label} : ${format ? format(value) : value}`}
-          >
-            {format ? format(value) : value}
-          </button>
-        )}
+        {valueEl}
       </div>
-      <div className="slider-track-wrap">
-        <div className="slider-track" />
-        <div className="slider-fill" style={{ left: `${fillFrom}%`, width: `${fillTo - fillFrom}%` }} />
-        <input
-          type="range"
-          min={min}
-          max={max}
-          step={step}
-          value={Math.min(max, Math.max(min, value))}
-          aria-label={label}
-          onChange={(e) => onChange(clampRound(Number(e.target.value)))}
-        />
-      </div>
+      {track}
       {(minLabel || maxLabel) && (
         <div className="slider-ends">
           <span>{minLabel}</span>

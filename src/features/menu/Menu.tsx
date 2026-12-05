@@ -8,7 +8,19 @@ import { COUNTDOWN_MAX, THEMES, type Theme } from '../../domain/settings';
 import { useT, type MessageKey } from '../../i18n';
 import { canSpeak } from '../../platform';
 import { confirmDialog } from '../../ui/dialogs';
-import { BackIcon } from '../../ui/icons';
+import {
+  BackIcon,
+  BluetoothIcon,
+  BulbIcon,
+  CrosshairIcon,
+  DatabaseIcon,
+  HistoryIcon,
+  InfoIcon,
+  ListIcon,
+  PaletteIcon,
+  TargetIcon,
+  TransferIcon,
+} from '../../ui/icons';
 import { Stepper } from '../../ui/Stepper';
 import { Switch } from '../../ui/Switch';
 import { openImportDialog } from '../share/ImportDialog';
@@ -81,20 +93,32 @@ export function Menu({ onClose }: { onClose(): void }) {
       </header>
       <div className="container">
         <div className="menu-group">
-          <Item onClick={() => openScreen('programs')}>{t('programs')}</Item>
-          <Item onClick={() => openScreen('history')}>{t('history')}</Item>
+          <Item onClick={() => openScreen('programs')}>
+            <ListIcon />
+            <span className="grow">{t('programs')}</span>
+          </Item>
+          <Item onClick={() => openScreen('history')}>
+            <HistoryIcon />
+            <span className="grow">{t('history')}</span>
+          </Item>
           <Item
             onClick={() => {
               updateSettings({ seenTips: false });
               onClose();
             }}
           >
-            {t('tips')}
+            <BulbIcon />
+            <span className="grow">{t('tips')}</span>
           </Item>
         </div>
 
         <details className="menu-section">
-          <summary className="section-label">{t('importExport')}</summary>
+          <summary className="section-label">
+            <span className="section-title">
+              <TransferIcon />
+              {t('importExport')}
+            </span>
+          </summary>
           <div className="menu-group">
             <Item
               onClick={() => {
@@ -113,7 +137,12 @@ export function Menu({ onClose }: { onClose(): void }) {
         </details>
 
         <details className="menu-section" open>
-          <summary className="section-label">{t('training')}</summary>
+          <summary className="section-label">
+            <span className="section-title">
+              <TargetIcon />
+              {t('training')}
+            </span>
+          </summary>
           <div className="menu-group">
             <Row label={t('countdown')}>
               <div className="menu-stepper">
@@ -141,6 +170,13 @@ export function Menu({ onClose }: { onClose(): void }) {
                 />
               </div>
             </Row>
+            <Item onClick={() => updateSettings({ leftHanded: !s.leftHanded })}>
+              <span className="grow">
+                {t('leftHanded')}
+                <span className="muted small block">{t('leftHandedHint')}</span>
+              </span>
+              <Switch on={s.leftHanded} />
+            </Item>
             <Item onClick={() => toggle('sound')}>
               {t('sound')} <Switch on={s.sound} />
             </Item>
@@ -156,7 +192,12 @@ export function Menu({ onClose }: { onClose(): void }) {
         </details>
 
         <details className="menu-section">
-          <summary className="section-label">{t('calibration')}</summary>
+          <summary className="section-label">
+            <span className="section-title">
+              <CrosshairIcon />
+              {t('calibration')}
+            </span>
+          </summary>
           <div className="menu-group">
             <p className="muted small menu-note">{t('calibrationHelp')}</p>
             <Row label={t('height')} hint={t('heightOffsetHint')}>
@@ -189,7 +230,12 @@ export function Menu({ onClose }: { onClose(): void }) {
         </details>
 
         <details className="menu-section">
-          <summary className="section-label">{t('appearance')}</summary>
+          <summary className="section-label">
+            <span className="section-title">
+              <PaletteIcon />
+              {t('appearance')}
+            </span>
+          </summary>
           <div className="menu-group">
             <Row label={t('theme')}>
               <div className="theme-dots">
@@ -223,7 +269,12 @@ export function Menu({ onClose }: { onClose(): void }) {
         </details>
 
         <details className="menu-section">
-          <summary className="section-label">{t('robot')}</summary>
+          <summary className="section-label">
+            <span className="section-title">
+              <BluetoothIcon />
+              {t('robot')}
+            </span>
+          </summary>
           <div className="menu-group">
             {isNativeApp() && (
               <Item onClick={() => toggle('autoReconnect')}>
@@ -240,7 +291,12 @@ export function Menu({ onClose }: { onClose(): void }) {
         </details>
 
         <details className="menu-section">
-          <summary className="section-label">{t('data')}</summary>
+          <summary className="section-label">
+            <span className="section-title">
+              <DatabaseIcon />
+              {t('data')}
+            </span>
+          </summary>
           <div className="menu-group">
             <Item
               onClick={async () => {
@@ -272,7 +328,12 @@ export function Menu({ onClose }: { onClose(): void }) {
         </details>
 
         <details className="menu-section">
-          <summary className="section-label">{t('about')}</summary>
+          <summary className="section-label">
+            <span className="section-title">
+              <InfoIcon />
+              {t('about')}
+            </span>
+          </summary>
           <div className="menu-group menu-note">
             <p style={{ marginTop: 0 }}>{t('aboutText')}</p>
             <p className="muted small">

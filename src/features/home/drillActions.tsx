@@ -75,7 +75,7 @@ export async function drillActions(drillId: string, t: Translate) {
       const steps = stepsForLevel(drill, settings.level);
       const copyName = cleanName(`${name} ${t('copySuffix')}`) ?? name;
       commitLib(createDrill(lib, target.id, copyName, steps, drill.shuffle).lib);
-      toast(t('savedTo', { folder: target.name }));
+      toast(t('savedTo', { folder: folderDisplayName(target, t) }));
       return;
     }
     case 'move': {
@@ -89,7 +89,7 @@ export async function drillActions(drillId: string, t: Translate) {
       if (!to) return;
       const target = lib.folders.find((f) => f.id === to)!;
       commitLib(moveDrill(lib, drillId, to, target.drillIds.length));
-      toast(t('savedTo', { folder: target.name }));
+      toast(t('savedTo', { folder: folderDisplayName(target, t) }));
       return;
     }
     case 'restore':
@@ -125,7 +125,11 @@ export async function folderActions(t: Translate) {
     case 'share':
       return openShare({ kind: 'folder', id: folder!.id });
     case 'rename': {
-      const name = await promptDialog({ title: t('folderName'), initial: folder!.name, validate });
+      const name = await promptDialog({
+        title: t('folderName'),
+        initial: folderDisplayName(folder!, t),
+        validate,
+      });
       if (name) commitLib(renameFolder(useApp.getState().lib, folder!.id, cleanName(name)!));
       return;
     }
@@ -142,7 +146,10 @@ export async function folderActions(t: Translate) {
     case 'delete': {
       if (folder!.drillIds.length) {
         const ok = await confirmDialog({
-          message: t('deleteFolderWithDrills', { name: folder!.name, n: folder!.drillIds.length }),
+          message: t('deleteFolderWithDrills', {
+            name: folderDisplayName(folder!, t),
+            n: folder!.drillIds.length,
+          }),
           danger: true,
           confirmLabel: t('delete'),
         });
@@ -152,7 +159,7 @@ export async function folderActions(t: Translate) {
       for (const id of folder!.drillIds) next = deleteDrill(next, id);
       next = deleteFolder(next, folder!.id);
       updateSettings({ activeFolderId: 'basic' });
-      commitLibWithUndo(next, t('deleted', { name: folder!.name }));
+      commitLibWithUndo(next, t('deleted', { name: folderDisplayName(folder!, t) }));
       return;
     }
   }

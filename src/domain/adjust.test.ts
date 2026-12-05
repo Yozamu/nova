@@ -42,8 +42,8 @@ describe('importing shared content', () => {
   const drill = { name: 'Mon exo', shuffle: false, levels: factoryDrill('push(f)')!.levels.slice(0, 1) };
 
   it('puts a drill in the chosen folder', () => {
-    const r = importShared(buildLibrary([], null), [], { kind: 'drill', drill }, 'custom-b');
-    const ids = r.lib.folders.find((f) => f.id === 'custom-b')!.drillIds;
+    const r = importShared(buildLibrary([], null), [], { kind: 'drill', drill }, 'custom-a');
+    const ids = r.lib.folders.find((f) => f.id === 'custom-a')!.drillIds;
     expect(ids).toHaveLength(1);
     expect(r.lib.drills[ids[0]!]!.name).toBe('Mon exo');
   });
@@ -82,5 +82,14 @@ describe('importing shared content', () => {
     expect(p.items.map((i) => i.drillId)[0]).toBe('push(b)');
     expect(r.lib.drills[p.items[1]!.drillId]!.name).toBe('Mon exo');
     expect(r.lib.folders.find((f) => f.id === r.folderId)!.name).toBe('Séance');
+  });
+
+  it('mirror the drop point for a left-hander, before the table calibration', () => {
+    const w = ballToWire(ball);
+    const lefty = applyAdjust(w, ball, { ...NO_ADJUST, mirror: true });
+    expect(lefty.drop).toBe(-w.drop);
+    expect(lefty.top).toBe(w.top);
+    const calibrated = applyAdjust(w, ball, { ...NO_ADJUST, mirror: true, dropOffset: 1 });
+    expect(calibrated.drop).toBe(-w.drop + 1);
   });
 });

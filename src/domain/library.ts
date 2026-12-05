@@ -1,4 +1,4 @@
-import { factoryDrill, factoryDrills, defaultFolders, FACTORY_FOLDERS } from './defaults';
+import { factoryDrill, factoryDrills, defaultFolders, FACTORY_FOLDERS, LEGACY_EMPTY_SETS } from './defaults';
 import { newId } from './history';
 import { newStep, normalizeStep } from './ball';
 import { MAX_NAME_LENGTH, type Drill, type Folder, type Step } from './types';
@@ -18,11 +18,13 @@ export function buildLibrary(stored: Drill[], storedFolders: Folder[] | null): L
   for (const d of factoryDrills()) drills[d.id] = d;
   for (const d of stored) drills[d.id] = d;
 
-  const folders = (storedFolders ?? defaultFolders()).map((f) => ({ ...f, drillIds: [...f.drillIds] }));
+  let folders = (storedFolders ?? defaultFolders()).map((f) => ({ ...f, drillIds: [...f.drillIds] }));
   const seen = new Set<string>();
   for (const f of folders) {
     f.drillIds = f.drillIds.filter((id) => drills[id] && !seen.has(id) && seen.add(id));
   }
+  // Earlier versions always created the empty "Custom B" and "Custom C" sets: drop them while unused.
+  folders = folders.filter((f) => !(LEGACY_EMPTY_SETS[f.id] === f.name && f.drillIds.length === 0));
   for (const d of Object.values(drills)) {
     if (seen.has(d.id)) continue;
     const factoryFolder = (Object.keys(FACTORY_FOLDERS) as (keyof typeof FACTORY_FOLDERS)[]).find((k) =>

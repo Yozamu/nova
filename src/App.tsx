@@ -12,6 +12,7 @@ import { DrillList } from './features/home/DrillList';
 import { BottomBar } from './features/home/BottomBar';
 import { IntensitySheet } from './features/home/IntensitySheet';
 import { drillIdsFor } from './features/home/virtualFolders';
+import { isMultiLevel } from './domain/ball';
 import { Editor } from './features/editor/Editor';
 import { RunOverlay } from './features/run/RunOverlay';
 import { SessionSummary } from './features/run/SessionSummary';
@@ -54,6 +55,11 @@ export function App() {
   const theme = useResolvedTheme(useApp((s) => s.settings.theme));
   const language = useApp((s) => s.settings.language);
   const screen = useNav((n) => n.screen);
+  const showLevelsHere = useApp((s) =>
+    drillIdsFor(s.settings.activeFolderId, s.lib, s.settings.favoriteIds, s.history).some(
+      (id) => s.lib.drills[id] && isMultiLevel(s.lib.drills[id]),
+    ),
+  );
 
   useEffect(() => {
     void installBackHandling();
@@ -102,7 +108,7 @@ export function App() {
       {screen === 'programs' && <Programs onClose={() => openScreen('home')} />}
       <Editor />
       <RunOverlay />
-      <IntensitySheet />
+      <IntensitySheet showLevels={showLevelsHere} />
       <ShareDialog />
       <ImportDialog />
       <SessionSummary />
@@ -122,7 +128,7 @@ function Home() {
   const logs = useApp((s) => s.logs);
   const ids = drillIdsFor(settings.activeFolderId, lib, settings.favoriteIds, history);
   // The level only matters for drills that have one sequence per level (factory drills).
-  const showLevels = ids.some((id) => (lib.drills[id]?.levels.length ?? 1) > 1);
+  const showLevels = ids.some((id) => lib.drills[id] && isMultiLevel(lib.drills[id]));
   const total = totals(history, settings.statsSince);
   const week = totals(history, weekStart());
   const days = streak(history);

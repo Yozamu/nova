@@ -476,3 +476,70 @@
   color: var(--bg);
   justify-content: flex-end;
 }
+
+/* ---------- Home session card: mode + amount on one line ---------- */
+.card.session {
+  flex-wrap: nowrap;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+}
+.card.session > .seg.mode-inline + .session-amount {
+  margin-top: 0;
+}
+.session-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.seg.mode-inline button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 10px;
+}
+.seg.mode-inline button svg {
+  width: 20px;
+  height: 20px;
+}
+.session-amount {
+  flex: 1;
+  min-width: 0;
+}
+.slider.inline {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+.slider.inline .slider-track-wrap {
+  flex: 1;
+  min-width: 0;
+}
+.slider.inline .slider-value {
+  min-width: 96px;
+  justify-content: flex-end;
+  white-space: nowrap;
+}
+.session-summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 2px 2px 0;
+  color: var(--text-light);
+  font-size: 0.88rem;
+}
+.session-summary .ellipsis {
+  flex: 1;
+  min-width: 0;
+}
+.session-edit {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--primary);
+}
+.session-edit svg {
+  width: 22px;
+  height: 22px;
+}

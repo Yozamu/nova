@@ -60,6 +60,7 @@ export const settingsSchema = z.object({
   bpmPct: num,
   heightOffset: num,
   dropOffset: num,
+  leftHanded: z.boolean(),
   favoriteIds: z.array(z.string()),
   weeklyGoal: num,
   seenTips: z.boolean(),
