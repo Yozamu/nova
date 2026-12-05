@@ -50,6 +50,8 @@ export interface Settings {
   weeklyGoal: number;
   /** The first-launch tips were seen (the menu shows them again). */
   seenTips: boolean;
+  /** Content packs already installed once (not installed again if the user deleted them). */
+  installedPacks: string[];
 }
 
 export function defaultLanguage(): Language {
@@ -88,6 +90,7 @@ export const defaultSettings = (): Settings => ({
   favoriteIds: [],
   weeklyGoal: 0,
   seenTips: false,
+  installedPacks: [],
 });
 
 export const COUNTDOWN_MAX = 5;

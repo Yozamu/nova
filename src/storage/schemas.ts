@@ -69,6 +69,7 @@ export const settingsSchema = z.object({
   favoriteIds: z.array(z.string()),
   weeklyGoal: num,
   seenTips: z.boolean(),
+  installedPacks: z.array(z.string()),
 });
 
 export const programItemSchema = z.object({

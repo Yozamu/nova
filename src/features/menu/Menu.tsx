@@ -1,5 +1,12 @@
 import type { ReactNode } from 'react';
-import { commitLibWithUndo, eraseAll, isNativeApp, updateSettings, useApp } from '../../app/store';
+import {
+  commitLibWithUndo,
+  eraseAll,
+  installSparringPack,
+  isNativeApp,
+  updateSettings,
+  useApp,
+} from '../../app/store';
 import { exportBackup, exportCsvFile, exportHistoryCsv, importFile } from '../../app/dataActions';
 import { APP_VERSION } from '../../app/version';
 import { factoryDrill } from '../../domain/defaults';
@@ -294,6 +301,12 @@ export function Menu({ onClose }: { onClose(): void }) {
               }}
             >
               {t('resetStats')}
+            </Item>
+            <Item onClick={() => installSparringPack()}>
+              <span className="grow">
+                {t('restorePack')}
+                <span className="muted small block">{t('restorePackHint')}</span>
+              </span>
             </Item>
             <Item danger onClick={() => void resetFactory()}>
               {t('resetFactory')}

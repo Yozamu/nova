@@ -17,6 +17,7 @@ import { isNative } from '../platform';
 import { translate, type MessageKey } from '../i18n';
 import type { SharePayload } from '../domain/share';
 import { displayName } from '../domain/names';
+import { installSparring, SPARRING_PACK } from '../domain/packs';
 
 export interface SessionSummary {
   drills: number;
@@ -203,7 +204,8 @@ function makeConnection(demo: boolean): RobotConnection {
   });
 }
 
-const tr = (key: MessageKey) => translate(get().settings.language)(key);
+const tr = (key: MessageKey, vars?: Record<string, string | number>) =>
+  translate(get().settings.language)(key, vars);
 
 function showSessionSummary(since: number) {
   const sinceIso = new Date(since).toISOString();
@@ -233,6 +235,7 @@ export async function initApp(): Promise<void> {
       programs: data.programs,
       notes: data.notes,
     });
+    if (!get().settings.installedPacks.includes(SPARRING_PACK)) installSparringPack(false);
   } catch (e) {
     log('Storage unavailable: ' + (e instanceof Error ? e.message : String(e)));
   }
@@ -442,6 +445,22 @@ export async function replaceHistory(history: HistoryEntry[]) {
   const sorted = [...history].sort((a, b) => (a.startedAt < b.startedAt ? -1 : 1));
   set({ history: sorted });
   await storage?.replaceHistory(sorted);
+}
+
+/**
+ * Installs the "Sparring" pack (once, at startup), or puts back what was deleted of it (from the
+ * settings): drills and programs still there are kept, edited or not.
+ */
+export function installSparringPack(manual = true) {
+  const { lib, programs, settings } = get();
+  const res = installSparring(lib, programs, settings.language);
+  if (res.added) {
+    commitLib(res.lib);
+    commitPrograms(res.programs);
+  }
+  if (!settings.installedPacks.includes(SPARRING_PACK))
+    updateSettings({ installedPacks: [...settings.installedPacks, SPARRING_PACK] });
+  if (manual) toast(res.added ? tr('packRestored', { n: res.added }) : tr('packComplete'));
 }
 
 export async function eraseAll() {
