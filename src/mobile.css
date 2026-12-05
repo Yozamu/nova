@@ -849,28 +849,6 @@ textarea {
   height: 18px;
 }
 
-/* Folders wrap onto a second line instead of scrolling sideways (hidden chips were missed). */
-.chips-bar:not(.search-bar) {
-  align-items: flex-start;
-}
-.chips-bar:not(.search-bar) > .icon-btn {
-  margin-top: 5px;
-}
-.chips-bar:not(.search-bar) .chips {
-  flex-wrap: wrap;
-  overflow: visible;
-  gap: 6px;
-  -webkit-mask-image: none;
-  mask-image: none;
-}
-.chips-bar:not(.search-bar) .chip {
-  padding: 6px 12px;
-  min-height: 36px;
-}
-.chips-bar:not(.search-bar) .chip.icon-chip {
-  padding: 6px 10px;
-}
-
 /* ---------- Top views of the table: net, playing order, side names ---------- */
 .drill-preview .net {
   stroke: var(--text-light);
@@ -1041,4 +1019,88 @@ textarea {
 .level-seg button {
   min-width: 34px;
   padding: 6px 8px;
+}
+
+/* ---------- Folder bar: search, favorites, recents, folder menu ---------- */
+.folder-bar {
+  gap: 6px;
+  padding: 6px 4px 6px 8px;
+}
+.folder-bar .chip {
+  min-height: 38px;
+}
+.folder-menu {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+.chip.folder-current {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px 6px 14px;
+}
+.chip.folder-current .ellipsis {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+}
+.chip.folder-current svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+.chip .count,
+.folder-item .count {
+  font-size: 0.72rem;
+  font-weight: 800;
+  opacity: 0.75;
+  margin-left: 0;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(127, 127, 127, 0.18);
+}
+.folder-list {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  min-width: 200px;
+  z-index: 20;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: 0 8px 24px var(--shadow);
+  padding: 6px;
+  max-height: 60vh;
+  overflow: auto;
+  animation: fade 0.12s;
+}
+.folder-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 10px;
+  font-weight: 700;
+  color: var(--text);
+  text-align: left;
+}
+.folder-item.active {
+  background: var(--primary);
+  color: #fff;
+}
+.folder-sep {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 6px 4px;
+}
+.chip.active .count,
+.folder-item.active .count {
+  background: rgba(255, 255, 255, 0.25);
+  opacity: 1;
 }
