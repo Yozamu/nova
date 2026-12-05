@@ -34,6 +34,13 @@ Version web : https://yozamu.github.io/nova/ (Chrome Android). Version Android :
 - [ ] Balle désactivée : elle n'est pas envoyée
 - [ ] Exercice perso joué avec le niveau 3 sélectionné dans Basic : il se joue normalement (bug de l'original)
 
+## Séance et programmes
+
+- [ ] Intensité +20 % en pleine séance : les balles suivantes sont plus rapides ; 0 % : retour à l'identique
+- [ ] Calibrage (menu) : hauteur +5 et placement +1 décalent bien toutes les balles ; remettre à 0 ensuite
+- [ ] Programme de 2 exercices avec 20 s de repos : enchaînement, écran de repos, « Passer le repos »
+- [ ] Bouton retour Android pendant un exercice : met en pause (ne quitte pas)
+
 ## Données
 
 - [ ] Historique : chaque exercice joué apparaît avec ses balles et son temps

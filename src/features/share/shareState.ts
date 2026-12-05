@@ -1,7 +1,12 @@
 import { create } from 'zustand';
 
-/** Which drill the share dialog shows (null = closed). Steps can override the saved drill (editor). */
-export const useShare = create<{ drillId: string | null }>(() => ({ drillId: null }));
+export interface ShareTarget {
+  kind: 'drill' | 'folder' | 'program';
+  id: string;
+}
 
-export const openShare = (drillId: string) => useShare.setState({ drillId });
-export const closeShare = () => useShare.setState({ drillId: null });
+/** What the share dialog shows (null = closed). */
+export const useShare = create<{ target: ShareTarget | null }>(() => ({ target: null }));
+
+export const openShare = (target: ShareTarget) => useShare.setState({ target });
+export const closeShare = () => useShare.setState({ target: null });

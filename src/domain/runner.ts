@@ -1,5 +1,6 @@
 import { encodeSequence } from '../protocol/packets';
 import { buildSequence, hasActiveSteps, type RandomFn } from './sequence';
+import type { Adjust } from './adjust';
 import type { Level, Step } from './types';
 
 export type RunMode = 'reps' | 'time';
@@ -54,6 +55,8 @@ export interface RunnerDeps {
   /** Stop command to the robot (also used to pause, like the original app). */
   stop(): Promise<void>;
   random?: RandomFn;
+  /** Read before each pass, so a change of intensity applies from the next pass. */
+  getAdjust?: () => Adjust;
   now?: () => number;
   onChange(snapshot: RunSnapshot): void;
   onFinished?(record: RunRecord): void;
@@ -244,7 +247,12 @@ export class DrillRunner {
     } else {
       this.passesStarted++;
     }
-    const { balls, ballsThrown } = buildSequence(this.steps, this.shuffle, this.deps.random ?? Math.random);
+    const { balls, ballsThrown } = buildSequence(
+      this.steps,
+      this.shuffle,
+      this.deps.random ?? Math.random,
+      this.deps.getAdjust?.(),
+    );
     if (!this.snap.test) this.update({ ballsThrown: this.snap.ballsThrown + ballsThrown });
     try {
       await this.deps.send(encodeSequence(balls));

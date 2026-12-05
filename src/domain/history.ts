@@ -56,3 +56,87 @@ export function newId(): string {
     ? crypto.randomUUID()
     : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
+
+export interface DrillStats extends Totals {
+  drillId: string;
+  drillName: string;
+  lastPlayed: string;
+}
+
+/** Totals per drill, most played first. */
+export function perDrill(entries: readonly HistoryEntry[]): DrillStats[] {
+  const map = new Map<string, DrillStats>();
+  for (const e of entries) {
+    const s = map.get(e.drillId) ?? {
+      drillId: e.drillId,
+      drillName: e.drillName,
+      lastPlayed: e.startedAt,
+      balls: 0,
+      drills: 0,
+      seconds: 0,
+    };
+    s.balls += e.balls;
+    s.drills += 1;
+    s.seconds += e.activeSeconds;
+    if (e.startedAt > s.lastPlayed) {
+      s.lastPlayed = e.startedAt;
+      s.drillName = e.drillName;
+    }
+    map.set(e.drillId, s);
+  }
+  return [...map.values()].sort((a, b) => b.drills - a.drills || b.balls - a.balls);
+}
+
+const addDays = (day: string, n: number) => {
+  const d = new Date(day + 'T12:00:00');
+  d.setDate(d.getDate() + n);
+  return localDay(d.toISOString());
+};
+
+/** Consecutive days with training, ending today (or yesterday if today has none yet). */
+export function streak(entries: readonly HistoryEntry[], today = localDay(new Date().toISOString())): number {
+  const days = new Set(entries.map((e) => localDay(e.startedAt)));
+  let day = days.has(today) ? today : addDays(today, -1);
+  let n = 0;
+  while (days.has(day)) {
+    n++;
+    day = addDays(day, -1);
+  }
+  return n;
+}
+
+/** Monday 00:00 (local time) of the current week, as an ISO string. */
+export function weekStart(now = new Date()): string {
+  const d = new Date(now);
+  d.setHours(0, 0, 0, 0);
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  return d.toISOString();
+}
+
+/** Note and feeling (1–5) of a training day. */
+export interface DayNote {
+  text: string;
+  rating: number | null;
+}
+
+export function historyCsv(entries: readonly HistoryEntry[]): string {
+  const rows = ['Date;Time;Drill;Level;Mode;Balls;Passes;Seconds;End'];
+  for (const e of [...entries].sort((a, b) => (a.startedAt < b.startedAt ? -1 : 1))) {
+    const d = new Date(e.startedAt);
+    const time = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    rows.push(
+      [
+        localDay(e.startedAt),
+        time,
+        e.drillName.replace(/;/g, ','),
+        e.level,
+        e.mode,
+        e.balls,
+        e.passes,
+        Math.round(e.activeSeconds),
+        e.endReason,
+      ].join(';'),
+    );
+  }
+  return rows.join('\n') + '\n';
+}

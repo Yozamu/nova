@@ -1,26 +1,27 @@
 import type { ReactNode } from 'react';
-import { commitLib, eraseAll, isNativeApp, updateSettings, useApp } from '../../app/store';
-import { exportBackup, exportCsvFile, importFile } from '../../app/dataActions';
+import { commitLibWithUndo, eraseAll, isNativeApp, updateSettings, useApp } from '../../app/store';
+import { openScreen } from '../../app/nav';
+import { exportBackup, exportCsvFile, exportHistoryCsv, importFile } from '../../app/dataActions';
 import { APP_VERSION } from '../../app/version';
-import { addFolder, cleanName, deleteFolder, renameFolder } from '../../domain/library';
 import { factoryDrill } from '../../domain/defaults';
 import { COUNTDOWN_MAX, THEMES, type Theme } from '../../domain/settings';
 import { useT, type MessageKey } from '../../i18n';
 import { canSpeak } from '../../platform';
-import { chooseDialog, confirmDialog, promptDialog } from '../../ui/dialogs';
+import { confirmDialog } from '../../ui/dialogs';
 import { BackIcon } from '../../ui/icons';
 import { Stepper } from '../../ui/Stepper';
 import { Switch } from '../../ui/Switch';
 import { openImportDialog } from '../share/ImportDialog';
-import { toast } from '../../app/store';
 
 const THEME_COLORS: Record<Theme, string> = {
+  auto: 'linear-gradient(135deg, #f5f6fa 50%, #2d3436 50%)',
   standard: '#ff6b4a',
   ocean: '#0984e3',
   forest: '#00b894',
   night: '#2d3436',
 };
 const THEME_KEYS: Record<Theme, MessageKey> = {
+  auto: 'themeAuto',
   standard: 'themeStandard',
   ocean: 'themeOcean',
   forest: 'themeForest',
@@ -43,59 +44,31 @@ function Item({
   );
 }
 
-export function Menu({ onClose, onHistory }: { onClose(): void; onHistory(): void }) {
+function Row({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+  return (
+    <div className="sheet-item">
+      <span className="grow">
+        {label}
+        {hint && <span className="muted small block">{hint}</span>}
+      </span>
+      {children}
+    </div>
+  );
+}
+
+export function Menu({ onClose }: { onClose(): void }) {
   const t = useT();
   const s = useApp((st) => st.settings);
+  const disconnected = useApp((st) => st.connection.status === 'disconnected');
   const toggle = (key: 'sound' | 'voice' | 'vibration' | 'autoReconnect' | 'showDebugLog' | 'demoMode') =>
     updateSettings({ [key]: !s[key] });
-  const disconnected = useApp((st) => st.connection.status === 'disconnected');
-
-  const manageFolders = async () => {
-    const lib = useApp.getState().lib;
-    const choice = await chooseDialog({
-      title: t('manageFolders'),
-      options: [
-        ...lib.folders
-          .filter((f) => !f.builtIn)
-          .map((f) => ({ value: f.id, label: f.name, right: String(f.drillIds.length) })),
-        { value: '__new', label: '+ ' + t('newFolder') },
-      ],
-    });
-    if (!choice) return;
-    const validate = (v: string) => (cleanName(v) ? null : t('invalidName'));
-    if (choice === '__new') {
-      const name = await promptDialog({ title: t('newFolder'), validate });
-      if (!name) return;
-      const res = addFolder(useApp.getState().lib, cleanName(name)!);
-      commitLib(res.lib);
-      updateSettings({ activeFolderId: res.id });
-      onClose();
-      return;
-    }
-    const folder = lib.folders.find((f) => f.id === choice)!;
-    const action = await chooseDialog({
-      title: folder.name,
-      options: [
-        { value: 'rename', label: t('renameFolder') },
-        { value: 'delete', label: t('deleteFolder'), danger: true },
-      ],
-    });
-    if (action === 'rename') {
-      const name = await promptDialog({ title: t('folderName'), initial: folder.name, validate });
-      if (name) commitLib(renameFolder(useApp.getState().lib, folder.id, cleanName(name)!));
-    } else if (action === 'delete') {
-      if (folder.drillIds.length) return toast(t('folderNotEmpty'));
-      commitLib(deleteFolder(useApp.getState().lib, folder.id));
-      if (s.activeFolderId === folder.id) updateSettings({ activeFolderId: 'basic' });
-    }
-  };
 
   const resetFactory = async () => {
     if (!(await confirmDialog({ message: t('resetFactoryConfirm'), danger: true }))) return;
     const lib = useApp.getState().lib;
     const drills = { ...lib.drills };
     for (const d of Object.values(drills)) if (d.builtIn) drills[d.id] = factoryDrill(d.id) ?? d;
-    commitLib({ ...lib, drills });
+    commitLibWithUndo({ ...lib, drills }, t('factoryRestored'));
   };
 
   return (
@@ -108,8 +81,8 @@ export function Menu({ onClose, onHistory }: { onClose(): void; onHistory(): voi
       </header>
       <div className="container">
         <div className="menu-group">
-          <Item onClick={onHistory}>{t('history')}</Item>
-          <Item onClick={() => void manageFolders()}>{t('manageFolders')}</Item>
+          <Item onClick={() => openScreen('programs')}>{t('programs')}</Item>
+          <Item onClick={() => openScreen('history')}>{t('history')}</Item>
         </div>
 
         <div className="section-label">{t('importExport')}</div>
@@ -126,47 +99,15 @@ export function Menu({ onClose, onHistory }: { onClose(): void; onHistory(): voi
           <Item onClick={() => void exportCsvFile()}>{t('exportCsv')}</Item>
           <Item onClick={() => void exportBackup('drills')}>{t('backupDrillsOnly')}</Item>
           <Item onClick={() => void exportBackup('full')}>{t('backup')}</Item>
+          <Item onClick={() => void exportHistoryCsv()}>{t('exportHistory')}</Item>
         </div>
 
-        <div className="section-label">{t('appearance')}</div>
+        <div className="section-label">{t('training')}</div>
         <div className="menu-group">
-          <div className="sheet-item">
-            <span>{t('theme')}</span>
-            <div className="theme-dots">
-              {THEMES.map((th) => (
-                <button
-                  key={th}
-                  className={`theme-dot${s.theme === th ? ' active' : ''}`}
-                  style={{ background: THEME_COLORS[th] }}
-                  aria-label={t(THEME_KEYS[th])}
-                  aria-pressed={s.theme === th}
-                  onClick={() => updateSettings({ theme: th })}
-                />
-              ))}
-            </div>
-          </div>
-          <div className="sheet-item">
-            <span>{t('language')}</span>
-            <div className="seg">
-              {(['fr', 'en'] as const).map((l) => (
-                <button
-                  key={l}
-                  className={s.language === l ? 'active' : ''}
-                  onClick={() => updateSettings({ language: l })}
-                >
-                  {l.toUpperCase()}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        <div className="section-label">{t('settings')}</div>
-        <div className="menu-group">
-          <div className="sheet-item">
-            <span className="grow">{t('countdown')}</span>
-            <div style={{ width: 140 }}>
+          <Row label={t('countdown')}>
+            <div className="menu-stepper">
               <Stepper
+                compact
                 label=""
                 value={s.countdownSeconds}
                 step={1}
@@ -175,7 +116,20 @@ export function Menu({ onClose, onHistory }: { onClose(): void; onHistory(): voi
                 onChange={(countdownSeconds) => updateSettings({ countdownSeconds })}
               />
             </div>
-          </div>
+          </Row>
+          <Row label={t('weeklyGoal')} hint={t('weeklyGoalHint')}>
+            <div className="menu-stepper">
+              <Stepper
+                compact
+                label=""
+                value={s.weeklyGoal}
+                step={100}
+                min={0}
+                max={20000}
+                onChange={(weeklyGoal) => updateSettings({ weeklyGoal })}
+              />
+            </div>
+          </Row>
           <Item onClick={() => toggle('sound')}>
             {t('sound')} <Switch on={s.sound} />
           </Item>
@@ -187,14 +141,80 @@ export function Menu({ onClose, onHistory }: { onClose(): void; onHistory(): voi
           <Item onClick={() => toggle('vibration')}>
             {t('vibration')} <Switch on={s.vibration} />
           </Item>
+        </div>
+
+        <div className="section-label">{t('calibration')}</div>
+        <div className="menu-group">
+          <p className="muted small menu-note">{t('calibrationHelp')}</p>
+          <Row label={t('height')} hint={t('heightOffsetHint')}>
+            <div className="menu-stepper">
+              <Stepper
+                compact
+                label=""
+                value={s.heightOffset}
+                step={1}
+                min={-20}
+                max={20}
+                onChange={(heightOffset) => updateSettings({ heightOffset })}
+              />
+            </div>
+          </Row>
+          <Row label={t('drop')} hint={t('dropOffsetHint')}>
+            <div className="menu-stepper">
+              <Stepper
+                compact
+                label=""
+                value={s.dropOffset}
+                step={0.5}
+                min={-3}
+                max={3}
+                onChange={(dropOffset) => updateSettings({ dropOffset })}
+              />
+            </div>
+          </Row>
+        </div>
+
+        <div className="section-label">{t('appearance')}</div>
+        <div className="menu-group">
+          <Row label={t('theme')}>
+            <div className="theme-dots">
+              {THEMES.map((th) => (
+                <button
+                  key={th}
+                  className={`theme-dot${s.theme === th ? ' active' : ''}`}
+                  style={{ background: THEME_COLORS[th] }}
+                  aria-label={t(THEME_KEYS[th])}
+                  title={t(THEME_KEYS[th])}
+                  aria-pressed={s.theme === th}
+                  onClick={() => updateSettings({ theme: th })}
+                />
+              ))}
+            </div>
+          </Row>
+          <Row label={t('language')}>
+            <div className="seg">
+              {(['fr', 'en'] as const).map((l) => (
+                <button
+                  key={l}
+                  className={s.language === l ? 'active' : ''}
+                  onClick={() => updateSettings({ language: l })}
+                >
+                  {l.toUpperCase()}
+                </button>
+              ))}
+            </div>
+          </Row>
+        </div>
+
+        <div className="section-label">{t('robot')}</div>
+        <div className="menu-group">
           {isNativeApp() && (
             <Item onClick={() => toggle('autoReconnect')}>
               {t('autoReconnect')} <Switch on={s.autoReconnect} />
             </Item>
           )}
           <Item onClick={() => disconnected && toggle('demoMode')}>
-            <span style={{ opacity: disconnected ? 1 : 0.5 }}>{t('demoMode')}</span>{' '}
-            <Switch on={s.demoMode} />
+            <span className={disconnected ? '' : 'muted'}>{t('demoMode')}</span> <Switch on={s.demoMode} />
           </Item>
           <Item onClick={() => toggle('showDebugLog')}>
             {t('debugLog')} <Switch on={s.showDebugLog} />
@@ -232,27 +252,17 @@ export function Menu({ onClose, onHistory }: { onClose(): void; onHistory(): voi
         </div>
 
         <div className="section-label">{t('about')}</div>
-        <div className="menu-group" style={{ padding: 14 }}>
+        <div className="menu-group menu-note">
           <p style={{ marginTop: 0 }}>{t('aboutText')}</p>
           <p className="muted small">
             {t('basedOn')}{' '}
-            <a
-              href="https://github.com/olanga/nova"
-              target="_blank"
-              rel="noreferrer"
-              style={{ color: 'var(--primary)' }}
-            >
+            <a href="https://github.com/olanga/nova" target="_blank" rel="noreferrer">
               github.com/olanga/nova
             </a>
           </p>
           <p className="muted small" style={{ marginBottom: 0 }}>
             {t('version', { v: APP_VERSION })} ·{' '}
-            <a
-              href="https://github.com/Yozamu/nova"
-              target="_blank"
-              rel="noreferrer"
-              style={{ color: 'var(--primary)' }}
-            >
+            <a href="https://github.com/Yozamu/nova" target="_blank" rel="noreferrer">
               github.com/Yozamu/nova
             </a>
           </p>

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { create } from 'zustand';
 import { useT } from '../i18n';
+import { useBack } from '../app/back';
 
 /**
  * In-app dialogs replacing window.confirm / prompt (which look out of place, and are blocked in some
@@ -78,6 +79,7 @@ function ConfirmView({ d }: { d: Extract<Pending, { kind: 'confirm' }> }) {
     pop();
     d.resolve(v);
   };
+  useBack(true, () => answer(false));
   return (
     <div className="overlay" onClick={() => answer(false)}>
       <div className="modal" role="alertdialog" aria-modal onClick={(e) => e.stopPropagation()}>
@@ -118,6 +120,7 @@ function PromptView({ d }: { d: Extract<Pending, { kind: 'prompt' }> }) {
     if (err) setError(err);
     else close(value);
   };
+  useBack(true, () => close(null));
   return (
     <div className="overlay" onClick={() => close(null)}>
       <form
@@ -162,6 +165,7 @@ function ChooseView({ d }: { d: Extract<Pending, { kind: 'choose' }> }) {
     pop();
     d.resolve(v);
   };
+  useBack(true, () => close(null));
   return (
     <div className="overlay sheet-overlay" onClick={() => close(null)}>
       <div className="sheet" role="dialog" aria-modal onClick={(e) => e.stopPropagation()}>

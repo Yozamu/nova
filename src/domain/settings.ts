@@ -1,7 +1,7 @@
 import type { RunMode } from './runner';
 import type { Level } from './types';
 
-export const THEMES = ['standard', 'ocean', 'forest', 'night'] as const;
+export const THEMES = ['auto', 'standard', 'ocean', 'forest', 'night'] as const;
 export type Theme = (typeof THEMES)[number];
 export type Language = 'fr' | 'en';
 
@@ -30,6 +30,15 @@ export interface Settings {
   showDebugLog: boolean;
   /** Use the built-in simulated robot instead of Bluetooth. */
   demoMode: boolean;
+  /** Intensity of the session, in % of the drill's speed and rhythm (-30..+30). */
+  speedPct: number;
+  bpmPct: number;
+  /** Table calibration, added to every ball (height -20..20, drop -3..3). */
+  heightOffset: number;
+  dropOffset: number;
+  favoriteIds: string[];
+  /** Balls per week to aim for (0 = no goal). */
+  weeklyGoal: number;
 }
 
 export function defaultLanguage(): Language {
@@ -38,7 +47,7 @@ export function defaultLanguage(): Language {
 }
 
 export const defaultSettings = (): Settings => ({
-  theme: 'standard',
+  theme: 'auto',
   language: defaultLanguage(),
   level: 1,
   mode: 'reps',
@@ -57,6 +66,12 @@ export const defaultSettings = (): Settings => ({
   statsSince: null,
   showDebugLog: false,
   demoMode: false,
+  speedPct: 0,
+  bpmPct: 0,
+  heightOffset: 0,
+  dropOffset: 0,
+  favoriteIds: [],
+  weeklyGoal: 0,
 });
 
 export const COUNTDOWN_MAX = 5;

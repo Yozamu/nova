@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { vibrate } from '../platform';
 
 interface Props {
   label: string;
@@ -11,61 +12,114 @@ interface Props {
   alert?: boolean;
   /** Decimals shown (default: from the step). */
   decimals?: number;
+  /** Smaller variant for the home screen. */
+  compact?: boolean;
+  suffix?: string;
 }
 
 const roundTo = (v: number, step: number) => Math.round(v / step) * step;
 
-/** Number field with − / + buttons, big enough to use at the table. */
-export function Stepper({ label, hint, value, step, min, max, onChange, alert, decimals }: Props) {
+/**
+ * Number field with − / + buttons (44 px touch targets). Holding a button repeats, faster and faster;
+ * tapping the value lets you type it.
+ */
+export function Stepper({
+  label,
+  hint,
+  value,
+  step,
+  min,
+  max,
+  onChange,
+  alert,
+  decimals,
+  compact,
+  suffix,
+}: Props) {
   const digits = decimals ?? (step < 1 ? (String(step).split('.')[1]?.length ?? 1) : 0);
   const format = (v: number) => (Number.isFinite(v) ? Number(v.toFixed(digits)).toString() : '');
   const [text, setText] = useState(format(value));
-  // Follow outside changes (the spin limit, a reset…) unless the user is typing the same value.
-  useEffect(() => setText(format(value)), [value]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [editing, setEditing] = useState(false);
+  // Follow outside changes (the spin limit, a reset…).
+  useEffect(() => {
+    if (!editing) setText(format(value));
+  }, [value, editing]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const latest = useRef(value);
+  latest.current = value;
+  const repeat = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const commit = (v: number) => {
     const clamped = Math.min(max, Math.max(min, v));
     const rounded = Number(roundTo(clamped, step).toFixed(6));
     setText(format(rounded));
-    if (rounded !== value) onChange(rounded);
+    if (rounded !== latest.current) {
+      latest.current = rounded;
+      onChange(rounded);
+    }
   };
 
+  const stopRepeat = () => {
+    if (repeat.current) clearTimeout(repeat.current);
+    repeat.current = null;
+  };
+  const startRepeat = (dir: 1 | -1) => {
+    stopRepeat();
+    void vibrate(8);
+    commit(latest.current + dir * step);
+    let delay = 400;
+    const tick = () => {
+      commit(latest.current + dir * step);
+      delay = Math.max(60, delay * 0.8);
+      repeat.current = setTimeout(tick, delay);
+    };
+    repeat.current = setTimeout(tick, delay);
+  };
+  useEffect(() => stopRepeat, []);
+
+  const btn = (dir: 1 | -1) => (
+    <button
+      type="button"
+      aria-label={`${label} ${dir > 0 ? '+' : '−'}`}
+      disabled={dir > 0 ? value >= max : value <= min}
+      onPointerDown={(e) => {
+        e.preventDefault();
+        startRepeat(dir);
+      }}
+      onPointerUp={stopRepeat}
+      onPointerLeave={stopRepeat}
+      onPointerCancel={stopRepeat}
+      onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && commit(value + dir * step)}
+    >
+      {dir > 0 ? '+' : '−'}
+    </button>
+  );
+
   return (
-    <div className={`stepper${alert ? ' alert' : ''}`}>
+    <div className={`stepper${alert ? ' alert' : ''}${compact ? ' compact' : ''}`}>
       {label && <label>{label}</label>}
       <div className="stepper-body">
-        <button
-          type="button"
-          aria-label={`${label} −`}
-          onClick={() => commit(value - step)}
-          disabled={value <= min}
-        >
-          −
-        </button>
+        {btn(-1)}
         <input
-          type="number"
+          type="text"
           inputMode="decimal"
           aria-label={label}
-          value={text}
-          step={step}
-          min={min}
-          max={max}
+          value={editing ? text : text + (suffix ?? '')}
+          onFocus={(e) => {
+            setEditing(true);
+            setText(format(value));
+            requestAnimationFrame(() => e.target.select());
+          }}
           onChange={(e) => setText(e.target.value)}
           onBlur={() => {
+            setEditing(false);
             const v = parseFloat(text.replace(',', '.'));
             if (Number.isFinite(v)) commit(v);
             else setText(format(value));
           }}
           onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
         />
-        <button
-          type="button"
-          aria-label={`${label} +`}
-          onClick={() => commit(value + step)}
-          disabled={value >= max}
-        >
-          +
-        </button>
+        {btn(1)}
       </div>
       {hint && <span className="hint">{hint}</span>}
     </div>

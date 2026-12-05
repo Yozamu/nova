@@ -1,57 +1,106 @@
 import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import { toast, useApp } from '../../app/store';
-import { encodeShareLink } from '../../domain/share';
+import { useBack } from '../../app/back';
+import { isModifiedFactory } from '../../domain/library';
+import { displayName } from '../../domain/names';
+import { encodeShare, type SharedDrill, type SharedProgramItem, type SharePayload } from '../../domain/share';
+import type { Drill } from '../../domain/types';
 import { useT } from '../../i18n';
 import { canShare, copyText, shareText } from '../../platform';
-import { closeShare, useShare } from './shareState';
+import { closeShare, useShare, type ShareTarget } from './shareState';
 
-/** Link + QR code of a drill. The link holds the whole drill: nothing is uploaded. */
+const toShared = (d: Drill): SharedDrill => ({ name: d.name, shuffle: d.shuffle, levels: d.levels });
+
+/** Builds what the link carries for a drill, a folder or a program. */
+function buildPayload(target: ShareTarget): { payload: SharePayload; title: string } | null {
+  const { lib, programs, settings } = useApp.getState();
+  if (target.kind === 'drill') {
+    const d = lib.drills[target.id];
+    return d
+      ? { payload: { kind: 'drill', drill: toShared(d) }, title: displayName(d, settings.language) }
+      : null;
+  }
+  if (target.kind === 'folder') {
+    const f = lib.folders.find((x) => x.id === target.id);
+    const drills = f?.drillIds.map((id) => lib.drills[id]).filter((d): d is Drill => !!d) ?? [];
+    return f && drills.length
+      ? { payload: { kind: 'folder', name: f.name, drills: drills.map(toShared) }, title: f.name }
+      : null;
+  }
+  const p = programs.find((x) => x.id === target.id);
+  if (!p) return null;
+  const items = p.items.flatMap((it): SharedProgramItem[] => {
+    const d = lib.drills[it.drillId];
+    if (!d) return [];
+    const { level, mode, reps, timeSeconds, pauseSeconds, restSeconds } = it;
+    const base = { level, mode, reps, timeSeconds, pauseSeconds, restSeconds };
+    // Unchanged factory drills travel as a reference; the others travel whole.
+    return d.builtIn && !isModifiedFactory(d)
+      ? [{ ...base, factoryId: d.id }]
+      : [{ ...base, drill: toShared(d) }];
+  });
+  return { payload: { kind: 'program', name: p.name, items }, title: p.name };
+}
+
+/** Link + QR code. The link holds the whole content: nothing is uploaded. */
 export function ShareDialog() {
   const t = useT();
-  const drillId = useShare((s) => s.drillId);
-  const drill = useApp((s) => (drillId ? s.lib.drills[drillId] : undefined));
-  const [link, setLink] = useState<string | null>(null);
-  const [qr, setQr] = useState<string | null>(null);
+  const target = useShare((s) => s.target);
+  const [state, setState] = useState<{ link: string; qr: string | null; title: string } | null>(null);
+  useBack(!!target, closeShare);
 
   useEffect(() => {
-    setLink(null);
-    setQr(null);
-    if (!drill) return;
+    setState(null);
+    if (!target) return;
+    const built = buildPayload(target);
+    if (!built) return;
     let cancelled = false;
     void (async () => {
-      const url = await encodeShareLink({ name: drill.name, shuffle: drill.shuffle, levels: drill.levels });
-      const img = await QRCode.toDataURL(url, { errorCorrectionLevel: 'L', margin: 1, width: 480 });
-      if (!cancelled) {
-        setLink(url);
-        setQr(img);
+      const link = await encodeShare(built.payload);
+      let qr: string | null;
+      try {
+        qr = await QRCode.toDataURL(link, { errorCorrectionLevel: 'L', margin: 1, width: 480 });
+      } catch {
+        qr = null; // too long for a QR code: the link still works
       }
+      if (!cancelled) setState({ link, qr, title: built.title });
     })();
     return () => {
       cancelled = true;
     };
-  }, [drill]);
+  }, [target]);
 
-  if (!drill) return null;
+  if (!target) return null;
+  const helpKey =
+    target.kind === 'drill' ? 'shareHelp' : target.kind === 'folder' ? 'shareFolderHelp' : 'shareProgramHelp';
   return (
     <div className="overlay" onClick={closeShare}>
       <div className="modal" role="dialog" aria-modal onClick={(e) => e.stopPropagation()}>
-        <h2>{t('shareTitle', { name: drill.name })}</h2>
-        <div className="qr">{qr ? <img src={qr} alt="QR code" /> : <div style={{ height: 240 }} />}</div>
-        <p className="muted small">{t('shareHelp')}</p>
+        <h2>{t('shareTitle', { name: state?.title ?? '…' })}</h2>
+        <div className="qr">
+          {state?.qr ? (
+            <img src={state.qr} alt="QR code" />
+          ) : state ? (
+            <p className="muted small">{t('tooLongForQr')}</p>
+          ) : (
+            <div style={{ height: 240 }} />
+          )}
+        </div>
+        <p className="muted small">{t(helpKey)}</p>
         <div className="modal-actions">
           <button
             className="btn btn-ghost"
-            disabled={!link}
-            onClick={async () => toast((await copyText(link!)) ? t('linkCopied') : t('copyFailed'))}
+            disabled={!state}
+            onClick={async () => toast((await copyText(state!.link)) ? t('linkCopied') : t('copyFailed'))}
           >
             {t('copyLink')}
           </button>
           {canShare() && (
             <button
               className="btn btn-primary"
-              disabled={!link}
-              onClick={() => void shareText(drill.name, `Nova : ${drill.name}`, link!)}
+              disabled={!state}
+              onClick={() => void shareText(state!.title, `Nova : ${state!.title}`, state!.link)}
             >
               {t('sendLink')}
             </button>

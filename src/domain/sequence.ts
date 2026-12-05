@@ -1,6 +1,7 @@
 import type { WireBall } from '../protocol/packets';
 import { clamp } from '../protocol/physics';
 import { ballToWire } from './ball';
+import { applyAdjust, NO_ADJUST, type Adjust } from './adjust';
 import type { Step } from './types';
 
 export type RandomFn = () => number;
@@ -15,7 +16,12 @@ export interface BuiltSequence {
  * Builds one pass of a drill, consuming random numbers in exactly the same order as the original
  * runner: shuffle (Fisher-Yates) if enabled, then for each step the variant draw, then the scatter draw.
  */
-export function buildSequence(steps: readonly Step[], shuffle: boolean, random: RandomFn): BuiltSequence {
+export function buildSequence(
+  steps: readonly Step[],
+  shuffle: boolean,
+  random: RandomFn,
+  adjust: Adjust = NO_ADJUST,
+): BuiltSequence {
   let order = steps.filter((s) => s.active);
   if (shuffle) {
     order = [...order];
@@ -41,7 +47,7 @@ export function buildSequence(steps: readonly Step[], shuffle: boolean, random: 
         wire.drop = clamp(minDrop + pick * 0.5, -10, 10);
       }
     }
-    balls.push(wire);
+    balls.push(applyAdjust(wire, variant, adjust));
     ballsThrown += Number.isFinite(wire.reps) ? wire.reps : 1;
   }
   return { balls, ballsThrown };

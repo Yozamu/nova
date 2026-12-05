@@ -95,3 +95,40 @@ export const QrIcon = () => (
     <path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 17h4v4h-4" />
   </svg>
 );
+export const PlayIcon = () => (
+  <svg {...base}>
+    <polygon points="7 4 20 12 7 20 7 4" fill="currentColor" />
+  </svg>
+);
+export const PauseIcon = () => (
+  <svg {...base}>
+    <rect x="6" y="4" width="4" height="16" fill="currentColor" />
+    <rect x="14" y="4" width="4" height="16" fill="currentColor" />
+  </svg>
+);
+export const PowerIcon = () => (
+  <svg {...base}>
+    <path d="M18.4 6.6a9 9 0 1 1-12.8 0" />
+    <line x1="12" y1="2" x2="12" y2="12" />
+  </svg>
+);
+export const BluetoothIcon = () => (
+  <svg {...base}>
+    <polyline points="7 7 17 17 12 22 12 2 17 7 7 17" />
+  </svg>
+);
+export const ChevronIcon = ({ open }: { open: boolean }) => (
+  <svg {...base} style={{ transform: open ? 'rotate(180deg)' : undefined, transition: 'transform 0.2s' }}>
+    <polyline points="6 9 12 15 18 9" />
+  </svg>
+);
+export const UpIcon = () => (
+  <svg {...base}>
+    <polyline points="18 15 12 9 6 15" />
+  </svg>
+);
+export const DownIcon = () => (
+  <svg {...base}>
+    <polyline points="6 9 12 15 18 9" />
+  </svg>
+);

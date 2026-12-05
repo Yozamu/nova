@@ -11,14 +11,23 @@ app is kept in [`legacy/`](legacy/) as a reference and as the test oracle for th
 ## Features
 
 - Connect over Bluetooth; the Android app reconnects to the last robot by itself (also after a drop)
-- Factory drills (Basic / Combined / Complex, 3 levels) and your own drills in folders you can add and rename
-- Reps or time mode, pause between passes, countdown (0–5 s, tap to skip), pause/resume/stop
-- Editor: speed, spin (capped by speed), top/back, height, drop, balls per minute, reps; variants drawn at
-  random, scatter of the drop point, inactive balls, shuffle, per-level editing, test a ball or the whole drill
-- History of every drill played, totals per day / 7 days / 30 days, 14-day chart, session summary
-- Share a drill with a link or a QR code — the drill is inside the link, nothing is uploaded
-- Import/export CSV (compatible with the original app) and a versioned JSON backup (full or partial)
-- French and English, 4 themes, beeps, spoken countdown, vibration, screen kept on during a drill
+- Phone-first home: compact session settings, sticky folder chips, a bottom bar with the robot status and
+  one-tap "play again"; Android back button and browser back close the open screen instead of leaving
+- Factory drills (Basic / Combined / Complex, 3 levels, French names) and your own drills in folders;
+  favorites and recent drills; a mini map of each drill (drop points, topspin/backspin)
+- Reps or time mode, pause between passes, countdown (0–5 s, tap to skip); full-screen run view readable
+  from the table, with a big pause button
+- **Training programs**: drills played one after the other with rests in between
+- **Intensity** (speed and rhythm ±30 %) during a session, and **table calibration** (height/drop offsets),
+  without changing the drills
+- Editor: balls folded into one line each, tap the table to set the drop point, variants, scatter, inactive
+  balls, shuffle, per-level editing, test a ball or the whole drill; undo after a delete
+- History: per day and per drill, weekly goal, streak, a note and feeling per day, CSV export
+- Share a drill, a folder or a program with a link or a QR code — the content is inside the link, nothing is
+  uploaded
+- Import/export CSV (compatible with the original app) and a versioned JSON backup (full or partial); the
+  Android app opens `.csv` / `.json` files and share links directly
+- French and English, 5 themes (auto follows the phone), beeps, spoken countdown, vibration, screen kept on
 
 ## Development
 

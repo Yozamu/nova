@@ -1,11 +1,20 @@
 import { createBackup, parseBackup, BackupError, type BackupData } from '../storage/backup';
 import { exportCsv, importCsv } from '../domain/csv';
 import { buildLibrary, storedDrills, type Library } from '../domain/library';
-import { localDay } from '../domain/history';
+import { historyCsv, localDay } from '../domain/history';
 import type { Translate } from '../i18n';
 import { pickTextFile, saveTextFile } from '../platform';
 import { chooseDialog, confirmDialog } from '../ui/dialogs';
-import { commitLib, replaceHistory, replaceLibrary, toast, updateSettings, useApp } from './store';
+import {
+  commitLib,
+  replaceHistory,
+  replaceLibrary,
+  replaceNotes,
+  replacePrograms,
+  toast,
+  updateSettings,
+  useApp,
+} from './store';
 import { APP_VERSION } from './version';
 
 const stamp = () => localDay(new Date().toISOString());
@@ -14,12 +23,16 @@ export async function exportCsvFile() {
   await saveTextFile(`nova_drills_${stamp()}.csv`, exportCsv(useApp.getState().lib), 'text/csv');
 }
 
+export async function exportHistoryCsv() {
+  await saveTextFile(`nova_history_${stamp()}.csv`, historyCsv(useApp.getState().history), 'text/csv');
+}
+
 export async function exportBackup(kind: 'full' | 'drills') {
-  const { lib, settings, history } = useApp.getState();
+  const { lib, settings, history, programs, notes } = useApp.getState();
   const data: BackupData =
     kind === 'full'
-      ? { settings, drills: { drills: storedDrills(lib), folders: lib.folders }, history }
-      : { drills: { drills: storedDrills(lib), folders: lib.folders } };
+      ? { settings, drills: { drills: storedDrills(lib), folders: lib.folders }, history, programs, notes }
+      : { drills: { drills: storedDrills(lib), folders: lib.folders }, programs };
   const name = kind === 'full' ? `nova_backup_${stamp()}.json` : `nova_drills_${stamp()}.json`;
   await saveTextFile(name, createBackup(data, APP_VERSION), 'application/json');
 }
@@ -27,11 +40,15 @@ export async function exportBackup(kind: 'full' | 'drills') {
 /** One entry point for every file: CSV drills or JSON backup. */
 export async function importFile(t: Translate) {
   const file = await pickTextFile('.csv,.json,text/csv,application/json');
-  if (!file) return;
-  if (file.name.toLowerCase().endsWith('.json') || file.text.trimStart().startsWith('{')) {
-    await restoreBackupText(file.text, t);
+  if (file) await importText(file.name, file.text, t);
+}
+
+/** Imports a CSV of drills or a JSON backup (from the file picker or a file opened with the app). */
+export async function importText(name: string, text: string, t: Translate) {
+  if (name.toLowerCase().endsWith('.json') || text.trimStart().startsWith('{')) {
+    await restoreBackupText(text, t);
   } else {
-    const result = importCsv(useApp.getState().lib, file.text);
+    const result = importCsv(useApp.getState().lib, text);
     commitLib(result.lib);
     toast(
       t('csvImported', { added: result.added, replaced: result.replaced }) +
@@ -52,6 +69,8 @@ async function restoreBackupText(text: string, t: Translate) {
     data.settings && t('sectionSettings'),
     data.drills && t('sectionDrills'),
     data.history && t('sectionHistory'),
+    data.programs && t('sectionPrograms'),
+    data.notes && t('sectionNotes'),
   ].filter(Boolean);
   const mode = await chooseDialog({
     title: t('restoreChoice') + ` (${names.join(', ')})`,
@@ -82,6 +101,12 @@ async function restoreBackupText(text: string, t: Translate) {
     for (const h of data.history) byId.set(h.id, h);
     await replaceHistory([...byId.values()]);
   }
+  if (data.programs) {
+    const byId = new Map((mode === 'replace' ? [] : state.programs).map((p) => [p.id, p]));
+    for (const p of data.programs) byId.set(p.id, p);
+    await replacePrograms([...byId.values()]);
+  }
+  if (data.notes) await replaceNotes(mode === 'replace' ? data.notes : { ...state.notes, ...data.notes });
   toast(t('restored'));
 }
 

@@ -1,17 +1,39 @@
 import { useEffect, useMemo, useState } from 'react';
-import { commitLib, openEditor, testBall, testDrill, toast, updateSettings, useApp } from '../../app/store';
+import {
+  commitLib,
+  commitLibWithUndo,
+  openEditor,
+  testBall,
+  testDrill,
+  toast,
+  updateSettings,
+  useApp,
+} from '../../app/store';
+import { useBack } from '../../app/back';
 import { maxScatterFor, newStep } from '../../domain/ball';
 import { cleanName, createDrill, deleteDrill, isModifiedFactory, saveDrill } from '../../domain/library';
 import { factoryDrill } from '../../domain/defaults';
+import { displayName } from '../../domain/names';
 import type { Ball, Drill, Step } from '../../domain/types';
 import { maxSpinFor } from '../../protocol/physics';
 import { useT, type Translate } from '../../i18n';
 import { chooseDialog, confirmDialog, promptDialog } from '../../ui/dialogs';
-import { BackIcon, CopyIcon, PencilIcon, PlusIcon, ShareIcon, SwapIcon, TrashIcon } from '../../ui/icons';
+import {
+  BackIcon,
+  ChevronIcon,
+  CopyIcon,
+  PencilIcon,
+  PlusIcon,
+  ShareIcon,
+  SwapIcon,
+  TrashIcon,
+} from '../../ui/icons';
 import { Stepper } from '../../ui/Stepper';
 import { Switch } from '../../ui/Switch';
 import { nameValidator } from '../home/drillActions';
+import { DrillPreview } from '../home/DrillPreview';
 import { openShare } from '../share/shareState';
+import { TablePicker } from './TablePicker';
 
 const clone = <T,>(v: T): T => structuredClone(v);
 
@@ -23,15 +45,39 @@ export function Editor() {
   return <EditorScreen key={id} original={drill} />;
 }
 
+/** "Back · 7.5/5 · H 50 · 36/min ×2" */
+function ballSummary(t: Translate, b: Ball): string {
+  const parts = [
+    b.rotation === 'top' ? t('topspin') : t('backspin'),
+    `${b.speed}/${b.spin}`,
+    `${t('heightShort')} ${b.height}`,
+    `${b.bpm}/min`,
+  ];
+  if (b.reps > 1) parts.push(`×${b.reps}`);
+  return parts.join(' · ');
+}
+
 function EditorScreen({ original }: { original: Drill }) {
   const t = useT();
   const level = useApp((s) => s.settings.level);
+  const lang = useApp((s) => s.settings.language);
   const connected = useApp((s) => s.connection.status === 'ready');
   const [draft, setDraft] = useState<Drill>(() => clone(original));
   const multi = draft.levels.length > 1;
   const [levelIndex, setLevelIndex] = useState(multi ? level - 1 : 0);
   const steps = draft.levels[levelIndex] ?? [];
   const dirty = useMemo(() => JSON.stringify(draft) !== JSON.stringify(original), [draft, original]);
+  // Balls are folded into one line each when there are several, so the whole drill fits on screen.
+  const [open, setOpen] = useState<Set<number>>(
+    () => new Set(steps.length <= 2 ? steps.map((_, i) => i) : []),
+  );
+  const toggleOpen = (i: number) =>
+    setOpen((o) => {
+      const n = new Set(o);
+      if (n.has(i)) n.delete(i);
+      else n.add(i);
+      return n;
+    });
 
   useEffect(() => {
     document.body.classList.add('locked');
@@ -60,6 +106,7 @@ function EditorScreen({ original }: { original: Drill }) {
       return;
     openEditor(null);
   };
+  useBack(true, () => void close());
 
   const save = () => {
     commitLib(saveDrill(useApp.getState().lib, draft));
@@ -71,7 +118,7 @@ function EditorScreen({ original }: { original: Drill }) {
     const lib = useApp.getState().lib;
     const name = await promptDialog({
       title: t('saveAsTitle'),
-      initial: cleanName(`${draft.name} ${t('copySuffix')}`) ?? '',
+      initial: cleanName(`${displayName(draft, lang)} ${t('copySuffix')}`) ?? '',
       validate: nameValidator(t),
     });
     if (!name) return;
@@ -96,24 +143,9 @@ function EditorScreen({ original }: { original: Drill }) {
     if (name) setDraft((d) => ({ ...d, name: cleanName(name)! }));
   };
 
-  const remove = async () => {
-    if (
-      !(await confirmDialog({
-        message: t('deleteDrillConfirm', { name: draft.name }),
-        danger: true,
-        confirmLabel: t('delete'),
-      }))
-    )
-      return;
-    commitLib(deleteDrill(useApp.getState().lib, draft.id));
+  const remove = () => {
     openEditor(null);
-  };
-
-  const restore = async () => {
-    if (!(await confirmDialog({ message: t('restoreFactoryConfirm', { name: draft.name }), danger: true })))
-      return;
-    const fresh = factoryDrill(draft.id);
-    if (fresh) setDraft({ ...fresh, updatedAt: draft.updatedAt });
+    commitLibWithUndo(deleteDrill(useApp.getState().lib, draft.id), t('deleted', { name: draft.name }));
   };
 
   const totalBalls = steps.reduce((n, s) => n + s.variants.length, 0);
@@ -124,7 +156,7 @@ function EditorScreen({ original }: { original: Drill }) {
         <button className="icon-btn" aria-label={t('close')} onClick={() => void close()}>
           <BackIcon />
         </button>
-        <h2>{draft.name}</h2>
+        <h2>{displayName(draft, lang)}</h2>
         {!draft.builtIn && (
           <button className="icon-btn" aria-label={t('rename')} onClick={() => void rename()}>
             <PencilIcon />
@@ -133,7 +165,7 @@ function EditorScreen({ original }: { original: Drill }) {
         <button
           className="icon-btn"
           aria-label={t('share')}
-          onClick={() => openShare(draft.id)}
+          onClick={() => openShare({ kind: 'drill', id: draft.id })}
           disabled={dirty}
         >
           <ShareIcon />
@@ -142,6 +174,7 @@ function EditorScreen({ original }: { original: Drill }) {
 
       <div className="editor-body">
         <div className="editor-toolbar">
+          <DrillPreview steps={steps} width={84} height={44} />
           {multi && (
             <div className="level-tabs" role="tablist" aria-label={t('level')}>
               {draft.levels.map((_, i) => (
@@ -180,6 +213,8 @@ function EditorScreen({ original }: { original: Drill }) {
               t={t}
               index={si}
               step={step}
+              open={open.has(si)}
+              onOpen={() => toggleOpen(si)}
               connected={connected}
               canDelete={totalBalls > 1}
               onBall={(vi, patch) => updateBall(si, vi, patch)}
@@ -195,12 +230,13 @@ function EditorScreen({ original }: { original: Drill }) {
                   return s;
                 })
               }
-              onDuplicate={() =>
+              onDuplicate={() => {
                 setSteps((s) => {
                   s.splice(si + 1, 0, clone(s[si]!));
                   return s;
-                })
-              }
+                });
+                setOpen(new Set([si + 1]));
+              }}
               onAddVariant={(vi) =>
                 setSteps((s) => {
                   s[si]!.variants.push(clone(s[si]!.variants[vi]!));
@@ -222,33 +258,39 @@ function EditorScreen({ original }: { original: Drill }) {
           </div>
         ))}
 
-        <div className="between">
-          <button
-            className="round-btn primary"
-            aria-label={t('addBall')}
-            onClick={() => setSteps((s) => [...s, s.length ? clone(s[s.length - 1]!) : newStep()])}
-          >
-            <PlusIcon />
-          </button>
-        </div>
+        <button
+          className="btn btn-ghost btn-block add-drill"
+          onClick={() => {
+            setSteps((s) => [...s, s.length ? clone(s[s.length - 1]!) : newStep()]);
+            setOpen(new Set([steps.length]));
+          }}
+        >
+          <PlusIcon /> {t('addBall')}
+        </button>
       </div>
 
       <footer className="editor-footer">
         {!draft.builtIn ? (
-          <button className="btn btn-danger icon-only" aria-label={t('delete')} onClick={() => void remove()}>
+          <button className="btn btn-danger icon-only" aria-label={t('delete')} onClick={remove}>
             <TrashIcon />
           </button>
         ) : (
           isModifiedFactory(draft) && (
-            <button className="btn btn-ghost" onClick={() => void restore()}>
-              {t('restoreFactory')}
+            <button
+              className="btn btn-ghost"
+              onClick={() => {
+                const fresh = factoryDrill(draft.id);
+                if (fresh) setDraft({ ...fresh, updatedAt: draft.updatedAt });
+              }}
+            >
+              {t('restoreFactoryShort')}
             </button>
           )
         )}
         <button
           className="btn btn-outline"
           disabled={!connected}
-          onClick={() => testDrill(draft.name, steps, draft.shuffle)}
+          onClick={() => testDrill(displayName(draft, lang), steps, draft.shuffle)}
         >
           {t('testDrill')}
         </button>
@@ -267,6 +309,8 @@ interface StepProps {
   t: Translate;
   index: number;
   step: Step;
+  open: boolean;
+  onOpen(): void;
   connected: boolean;
   canDelete: boolean;
   onBall(vi: number, patch: Partial<Ball>): void;
@@ -278,135 +322,146 @@ interface StepProps {
   onTest(ball: Ball): void;
 }
 
-function StepCard({
-  t,
-  index,
-  step,
-  connected,
-  canDelete,
-  onBall,
-  onToggle,
-  onScatter,
-  onDuplicate,
-  onAddVariant,
-  onDelete,
-  onTest,
-}: StepProps) {
-  const firstDrop = step.variants[0]?.drop ?? 0;
+function StepCard(p: StepProps) {
+  const { t, index, step, open } = p;
+  const first = step.variants[0]!;
+  const side = first.drop < -2 ? t('sideLeft') : first.drop > 2 ? t('sideRight') : t('sideCenter');
   return (
-    <section className={`step${step.active ? '' : ' inactive'}`}>
+    <section className={`step${step.active ? '' : ' inactive'}${open ? ' open' : ''}`}>
       <div className="step-head">
-        <span className="title">{t('ball', { n: index + 1 })}</span>
-        <button onClick={onToggle} aria-label={t('ballActive')}>
+        <button className="step-title" onClick={p.onOpen} aria-expanded={open}>
+          <span className={`step-dot ${first.rotation}`} />
+          <span className="title">{t('ball', { n: index + 1 })}</span>
+          {!open && (
+            <span className="step-summary ellipsis">
+              {side} {first.drop} · {ballSummary(t, first)}
+              {step.variants.length > 1 && ` · +${step.variants.length - 1} ${t('variantsShort')}`}
+              {step.scatter > 0 && ` · ±${step.scatter}`}
+            </span>
+          )}
+          <ChevronIcon open={open} />
+        </button>
+        <button onClick={p.onToggle} aria-label={t('ballActive')} className="switch-btn">
           <Switch on={step.active} />
         </button>
-        <span className="grow" />
-        <Stepper
-          label={t('scatter')}
-          value={step.scatter}
-          step={0.5}
-          min={0}
-          max={maxScatterFor(firstDrop)}
-          onChange={onScatter}
-        />
-        <button className="round-btn primary" aria-label={t('duplicateBall')} onClick={onDuplicate}>
-          <CopyIcon />
-        </button>
       </div>
-      {step.variants.map((b, vi) => (
-        <div className="variant" key={vi}>
-          {step.variants.length > 1 && <div className="variant-label">{t('variant', { n: vi + 1 })}</div>}
-          <div className="spin-row">
-            <span>{t('rotation')}</span>
-            <div className="capsule">
-              <button
-                className={`top${b.rotation === 'top' ? ' active' : ''}`}
-                onClick={() => onBall(vi, { rotation: 'top' })}
-              >
-                {t('topspin')}
-              </button>
-              <button
-                className={`back${b.rotation === 'back' ? ' active' : ''}`}
-                onClick={() => onBall(vi, { rotation: 'back' })}
-              >
-                {t('backspin')}
-              </button>
+      {open && (
+        <>
+          {step.variants.map((b, vi) => (
+            <div className="variant" key={vi}>
+              {step.variants.length > 1 && <div className="variant-label">{t('variant', { n: vi + 1 })}</div>}
+              <div className="spin-row">
+                <span>{t('rotation')}</span>
+                <div className="capsule">
+                  <button
+                    className={`top${b.rotation === 'top' ? ' active' : ''}`}
+                    onClick={() => p.onBall(vi, { rotation: 'top' })}
+                  >
+                    {t('topspin')}
+                  </button>
+                  <button
+                    className={`back${b.rotation === 'back' ? ' active' : ''}`}
+                    onClick={() => p.onBall(vi, { rotation: 'back' })}
+                  >
+                    {t('backspin')}
+                  </button>
+                </div>
+              </div>
+              <TablePicker
+                drop={b.drop}
+                scatter={vi === 0 ? step.scatter : 0}
+                rotation={b.rotation}
+                label={t('drop')}
+                onChange={(drop) => p.onBall(vi, { drop })}
+              />
+              <div className="grid3">
+                <Stepper
+                  label={t('speed')}
+                  hint="0-10"
+                  value={b.speed}
+                  step={0.5}
+                  min={0}
+                  max={10}
+                  onChange={(speed) => p.onBall(vi, { speed })}
+                />
+                <Stepper
+                  label={t('spin')}
+                  hint={t('maxN', { n: maxSpinFor(b.speed) })}
+                  value={b.spin}
+                  step={0.5}
+                  min={0}
+                  max={maxSpinFor(b.speed)}
+                  alert={b.rotation === 'back'}
+                  onChange={(spin) => p.onBall(vi, { spin })}
+                />
+                <Stepper
+                  label={t('height')}
+                  hint="-50/100"
+                  value={b.height}
+                  step={1}
+                  min={-50}
+                  max={100}
+                  onChange={(height) => p.onBall(vi, { height })}
+                />
+                <Stepper
+                  label={t('bpm')}
+                  hint="30-90"
+                  value={b.bpm}
+                  step={1}
+                  min={30}
+                  max={90}
+                  onChange={(bpm) => p.onBall(vi, { bpm })}
+                />
+                <Stepper
+                  label={t('reps')}
+                  value={b.reps}
+                  step={1}
+                  min={1}
+                  max={200}
+                  onChange={(reps) => p.onBall(vi, { reps })}
+                />
+                {vi === 0 ? (
+                  <Stepper
+                    label={t('scatter')}
+                    hint="±"
+                    value={step.scatter}
+                    step={0.5}
+                    min={0}
+                    max={maxScatterFor(first.drop)}
+                    onChange={p.onScatter}
+                  />
+                ) : (
+                  <span />
+                )}
+              </div>
+              <div className="variant-actions">
+                <button
+                  className="btn btn-ghost"
+                  disabled={!p.connected || !step.active}
+                  onClick={() => p.onTest(b)}
+                >
+                  {t('testBall')}
+                </button>
+                <button className="btn btn-ghost" onClick={() => p.onAddVariant(vi)}>
+                  {t('addVariant')}
+                </button>
+                <button
+                  className="btn btn-ghost danger-text"
+                  disabled={!p.canDelete}
+                  onClick={() => p.onDelete(vi)}
+                >
+                  {t('delete')}
+                </button>
+              </div>
             </div>
-          </div>
-          <div className="grid3">
-            <Stepper
-              label={t('speed')}
-              hint="0-10"
-              value={b.speed}
-              step={0.5}
-              min={0}
-              max={10}
-              onChange={(speed) => onBall(vi, { speed })}
-            />
-            <Stepper
-              label={t('spin')}
-              hint={t('maxN', { n: maxSpinFor(b.speed) })}
-              value={b.spin}
-              step={0.5}
-              min={0}
-              max={maxSpinFor(b.speed)}
-              alert={b.rotation === 'back'}
-              onChange={(spin) => onBall(vi, { spin })}
-            />
-            <Stepper
-              label={t('height')}
-              hint="-50/100"
-              value={b.height}
-              step={1}
-              min={-50}
-              max={100}
-              onChange={(height) => onBall(vi, { height })}
-            />
-            <Stepper
-              label={t('drop')}
-              hint={t('dropHint')}
-              value={b.drop}
-              step={0.5}
-              min={-10}
-              max={10}
-              onChange={(drop) => onBall(vi, { drop })}
-            />
-            <Stepper
-              label={t('bpm')}
-              hint="30-90"
-              value={b.bpm}
-              step={1}
-              min={30}
-              max={90}
-              onChange={(bpm) => onBall(vi, { bpm })}
-            />
-            <Stepper
-              label={t('reps')}
-              value={b.reps}
-              step={1}
-              min={1}
-              max={200}
-              onChange={(reps) => onBall(vi, { reps })}
-            />
-          </div>
-          <div className="variant-actions">
-            <button className="btn btn-ghost" disabled={!connected || !step.active} onClick={() => onTest(b)}>
-              {t('testBall')}
-            </button>
-            <button className="btn btn-ghost" onClick={() => onAddVariant(vi)}>
-              {t('addVariant')}
-            </button>
-            <button
-              className="btn btn-ghost"
-              style={{ color: 'var(--danger)' }}
-              disabled={!canDelete}
-              onClick={() => onDelete(vi)}
-            >
-              {t('delete')}
+          ))}
+          <div className="step-foot">
+            <button className="btn btn-ghost" onClick={p.onDuplicate}>
+              <CopyIcon /> {t('duplicateBall')}
             </button>
           </div>
-        </div>
-      ))}
+        </>
+      )}
     </section>
   );
 }

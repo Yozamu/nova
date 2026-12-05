@@ -56,7 +56,36 @@ export const settingsSchema = z.object({
   statsSince: z.string().nullable(),
   showDebugLog: z.boolean(),
   demoMode: z.boolean(),
+  speedPct: num,
+  bpmPct: num,
+  heightOffset: num,
+  dropOffset: num,
+  favoriteIds: z.array(z.string()),
+  weeklyGoal: num,
 });
+
+export const programItemSchema = z.object({
+  id: z.string().min(1),
+  drillId: z.string().min(1),
+  level: z.union([z.literal(1), z.literal(2), z.literal(3)]),
+  mode: z.enum(['reps', 'time']),
+  reps: num,
+  timeSeconds: num,
+  pauseSeconds: num,
+  restSeconds: num,
+});
+
+export const programSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1).max(80),
+  items: z.array(programItemSchema),
+  updatedAt: z.string(),
+});
+
+export const dayNotesSchema = z.record(
+  z.string(),
+  z.object({ text: z.string().max(2000), rating: z.number().int().min(1).max(5).nullable() }),
+);
 
 export const historyEntrySchema = z.object({
   id: z.string().min(1),

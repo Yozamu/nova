@@ -1,8 +1,16 @@
 import { z } from 'zod';
-import type { HistoryEntry } from '../domain/history';
+import type { DayNote, HistoryEntry } from '../domain/history';
+import type { Program } from '../domain/program';
 import { defaultSettings, type Settings } from '../domain/settings';
 import type { Drill, Folder } from '../domain/types';
-import { drillSchema, folderSchema, historyEntrySchema, settingsSchema } from './schemas';
+import {
+  dayNotesSchema,
+  drillSchema,
+  folderSchema,
+  historyEntrySchema,
+  programSchema,
+  settingsSchema,
+} from './schemas';
 
 /**
  * Backup file: one JSON document, one versioned section per kind of data. Every section is optional,
@@ -16,17 +24,24 @@ export interface BackupData {
   settings?: Settings;
   drills?: { drills: Drill[]; folders: Folder[] };
   history?: HistoryEntry[];
+  programs?: Program[];
+  notes?: Record<string, DayNote>;
 }
 
 export type SectionName = keyof BackupData;
 
-const CURRENT = { settings: 1, drills: 1, history: 1 } as const satisfies Record<SectionName, number>;
+const CURRENT = { settings: 1, drills: 1, history: 1, programs: 1, notes: 1 } as const satisfies Record<
+  SectionName,
+  number
+>;
 
 /** Migrations per section: MIGRATIONS.drills[1] turns version 1 data into version 2, and so on. */
 const MIGRATIONS: { [K in SectionName]: Record<number, (data: unknown) => unknown> } = {
   settings: {},
   drills: {},
   history: {},
+  programs: {},
+  notes: {},
 };
 
 const SCHEMAS = {
@@ -34,6 +49,8 @@ const SCHEMAS = {
   settings: settingsSchema.partial(),
   drills: z.object({ drills: z.array(drillSchema), folders: z.array(folderSchema) }),
   history: z.array(historyEntrySchema),
+  programs: z.array(programSchema),
+  notes: dayNotesSchema,
 };
 
 const envelopeSchema = z.object({
@@ -82,7 +99,9 @@ export function parseBackup(text: string): BackupData {
     if (!parsed.success) throw new BackupError(`invalid-${key}`);
     if (key === 'settings') out.settings = { ...defaultSettings(), ...(parsed.data as Partial<Settings>) };
     else if (key === 'drills') out.drills = parsed.data as BackupData['drills'];
-    else out.history = parsed.data as HistoryEntry[];
+    else if (key === 'history') out.history = parsed.data as HistoryEntry[];
+    else if (key === 'programs') out.programs = parsed.data as Program[];
+    else out.notes = parsed.data as Record<string, DayNote>;
   }
   if (Object.keys(out).length === 0) throw new BackupError('empty');
   return out;
