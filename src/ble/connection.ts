@@ -49,7 +49,10 @@ export class RobotConnection {
         },
         deviceId ? { deviceId } : undefined,
       );
+      // The link may have dropped while it was opening.
+      if ((this.status as ConnectionStatus) !== 'connecting') throw new Error('Disconnected');
       const ready = new Promise<void>((resolve, reject) => (this.readyWaiter = { resolve, reject }));
+      ready.catch(() => {}); // handled through Promise.race below; avoids an unhandled rejection
       this.setStatus('authenticating', info);
       const step = startHandshake();
       this.handshake = step.state;
@@ -113,7 +116,8 @@ export class RobotConnection {
   }
 
   private onLinkDown() {
-    const wasUp = this.status !== 'disconnected';
+    // Only a drop after the robot was ready counts as "lost" (a failed connect reports its own error).
+    const wasUp = this.status === 'ready';
     const unexpected = !this.closingOnPurpose;
     this.readyWaiter?.reject(new Error('Disconnected'));
     this.reset();

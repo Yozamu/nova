@@ -90,6 +90,7 @@ export class DrillRunner {
   private activeSince = 0;
   private activeMs = 0;
   private begun = false;
+  private testPauseSeconds = 0;
 
   private countdownTimer: ReturnType<typeof setInterval> | null = null;
   private goTimer: ReturnType<typeof setTimeout> | null = null;
@@ -149,12 +150,13 @@ export class DrillRunner {
   }
 
   /** Editor "Test drill": plays the sequence endlessly, no countdown, no statistics. */
-  startTest(name: string, steps: Step[], shuffle: boolean): boolean {
+  startTest(name: string, steps: Step[], shuffle: boolean, pauseSeconds = 0): boolean {
     if (this.isActive) this.stop('user');
     if (!hasActiveSteps(steps)) return false;
     this.steps = steps;
     this.shuffle = shuffle;
     this.settings = null;
+    this.testPauseSeconds = pauseSeconds;
     this.resetCounters();
     this.update({ ...IDLE, phase: 'running', test: true, drillName: name });
     void this.runPass();
@@ -191,7 +193,7 @@ export class DrillRunner {
       this.stop('completed');
       return;
     }
-    const pauseMs = (s ? s.pauseSeconds : 0) * 1000;
+    const pauseMs = (s ? s.pauseSeconds : this.testPauseSeconds) * 1000;
     // A repeated "done" notification must not schedule a second pass.
     this.clear('pause');
     this.pauseTimer = setTimeout(() => {

@@ -161,4 +161,14 @@ describe('DrillRunner', () => {
     expect(t.runner.start(drill, [{ ...newStep(), active: false }], 1, settings())).toBe(false);
     expect(t.snap()).toBeNull();
   });
+
+  it('test mode waits the pause between passes, like the original', () => {
+    const t = setup();
+    t.runner.startTest('Test', steps, false, 2);
+    t.runner.onRobotDone();
+    vi.advanceTimersByTime(1999);
+    expect(t.sent).toHaveLength(1);
+    vi.advanceTimersByTime(1);
+    expect(t.sent).toHaveLength(2);
+  });
 });

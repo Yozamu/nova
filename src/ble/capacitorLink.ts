@@ -14,6 +14,7 @@ export class CapacitorBleLink implements RobotLink {
   private writeMode: 'withResponse' | 'withoutResponse' = 'withResponse';
   private initialized = false;
   private writeQueue: Promise<void> = Promise.resolve();
+  private log: ((m: string) => void) | null = null;
 
   readonly canReconnect = Capacitor.isNativePlatform();
 
@@ -49,16 +50,24 @@ export class CapacitorBleLink implements RobotLink {
     this.deviceId = deviceId;
     handlers.log('GATT connected');
 
-    const services = await BleClient.getServices(deviceId);
-    const control = services.find((s) => s.uuid.toLowerCase() === CONTROL_SERVICE);
-    if (!control) throw new Error('Robot control service not found');
-    handlers.log('Service found');
-    const writeChar = control.characteristics.find((c) => c.uuid.toLowerCase() === WRITE_CHAR);
-    // Same preference as the original app: write with response when available.
-    this.writeMode =
-      writeChar?.properties.write || !writeChar?.properties.writeWithoutResponse
-        ? 'withResponse'
-        : 'withoutResponse';
+    // Same preference as the original app: write with response when the robot offers it.
+    try {
+      const services = await BleClient.getServices(deviceId);
+      const control = services.find((s) => s.uuid.toLowerCase() === CONTROL_SERVICE);
+      if (!control) throw new Error('Robot control service not found');
+      handlers.log('Service found');
+      const writeChar = control.characteristics.find((c) => c.uuid.toLowerCase() === WRITE_CHAR);
+      this.writeMode =
+        writeChar?.properties.write || !writeChar?.properties.writeWithoutResponse
+          ? 'withResponse'
+          : 'withoutResponse';
+    } catch (e) {
+      if (e instanceof Error && e.message.includes('not found')) throw e;
+      // Listing services can fail on some browsers; writes then fall back on their own (see write()).
+      handlers.log('Could not read the characteristics, assuming write with response');
+      this.writeMode = 'withResponse';
+    }
+    this.log = handlers.log;
     handlers.log(`Write mode: ${this.writeMode}`);
 
     await BleClient.startNotifications(deviceId, CONTROL_SERVICE, NOTIFY_CHAR, (value) =>
@@ -74,9 +83,19 @@ export class CapacitorBleLink implements RobotLink {
     const run = async () => {
       if (!this.deviceId) throw new Error('Not connected');
       const view = new DataView(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
-      if (this.writeMode === 'withResponse')
+      if (this.writeMode === 'withoutResponse') {
+        await BleClient.writeWithoutResponse(this.deviceId, CONTROL_SERVICE, WRITE_CHAR, view);
+        return;
+      }
+      try {
         await BleClient.write(this.deviceId, CONTROL_SERVICE, WRITE_CHAR, view);
-      else await BleClient.writeWithoutResponse(this.deviceId, CONTROL_SERVICE, WRITE_CHAR, view);
+      } catch (e) {
+        // The characteristic may only accept writes without response: switch once and retry.
+        if (!this.deviceId || !/not ?supported|not permitted/i.test(String(e))) throw e;
+        this.writeMode = 'withoutResponse';
+        this.log?.('Switching to write without response');
+        await BleClient.writeWithoutResponse(this.deviceId, CONTROL_SERVICE, WRITE_CHAR, view);
+      }
     };
     // Writes are serialized: the robot must receive packets one after the other.
     const p = this.writeQueue.then(run);

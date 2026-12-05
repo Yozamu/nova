@@ -3,7 +3,7 @@ import { CapacitorBleLink } from '../ble/capacitorLink';
 import { RobotConnection, type ConnectionStatus } from '../ble/connection';
 import type { RobotLink } from '../ble/link';
 import { SimulatedLink } from '../ble/simulatedLink';
-import { ballToWire, stepsForLevel } from '../domain/ball';
+import { ballToWire, isMultiLevel, stepsForLevel } from '../domain/ball';
 import { newId, type HistoryEntry } from '../domain/history';
 import { buildLibrary, isModifiedFactory, storedDrills, type Library } from '../domain/library';
 import { DrillRunner, type RunSnapshot } from '../domain/runner';
@@ -121,7 +121,12 @@ function makeConnection(demo: boolean): RobotConnection {
       const prev = get().connection;
       if (status === 'ready') {
         set({
-          connection: { status, deviceName: info?.name ?? prev.deviceName, since: Date.now(), error: null },
+          connection: {
+            status,
+            deviceName: info?.name ?? prev.deviceName ?? get().settings.lastDeviceName,
+            since: Date.now(),
+            error: null,
+          },
         });
         if (info && !demo && link?.canReconnect) {
           updateSettings({
@@ -212,7 +217,7 @@ export const bluetoothAvailable = () =>
   isNative() || get().demo || (typeof navigator !== 'undefined' && 'bluetooth' in navigator);
 
 export async function connect(options?: { deviceId?: string }) {
-  if (!connection) return;
+  if (!connection || get().connection.status !== 'disconnected') return;
   set((s) => ({ connection: { ...s.connection, error: null } }));
   try {
     await connection.connect(options?.deviceId);
@@ -243,6 +248,7 @@ async function autoReconnect(deviceId: string) {
 export async function disconnect() {
   reconnecting = false;
   if (runner.isActive) runner.stop('user');
+  await connection?.stop();
   await connection?.disconnect();
 }
 
@@ -267,7 +273,8 @@ export function playDrill(drillId: string) {
     toast(tr('notConnected'));
     return;
   }
-  const ok = runner.start(drill, stepsForLevel(drill, settings.level), settings.level, {
+  const level = isMultiLevel(drill) ? settings.level : 1;
+  const ok = runner.start(drill, stepsForLevel(drill, level), level, {
     mode: settings.mode,
     reps: settings.reps,
     timeSeconds: settings.timeSeconds,
@@ -280,7 +287,7 @@ export function playDrill(drillId: string) {
 
 export function testDrill(name: string, steps: Step[], shuffle: boolean) {
   if (get().connection.status !== 'ready') return toast(tr('notConnected'));
-  if (!runner.startTest(name, steps, shuffle)) toast(tr('noActiveBalls'));
+  if (!runner.startTest(name, steps, shuffle, get().settings.pauseSeconds)) toast(tr('noActiveBalls'));
 }
 
 export async function testBall(ball: Ball): Promise<boolean> {

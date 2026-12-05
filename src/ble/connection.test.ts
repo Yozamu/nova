@@ -45,4 +45,13 @@ describe('RobotConnection', () => {
     const t = setup();
     await expect(t.conn.send(Uint8Array.of(1))).rejects.toThrow();
   });
+
+  it('a drop during the connection is reported as a failed connect, not as a lost robot', async () => {
+    const t = setup();
+    const pending = t.conn.connect();
+    t.link.dropConnection();
+    await expect(pending).rejects.toThrow();
+    expect(t.events.onUnexpectedDisconnect).not.toHaveBeenCalled();
+    expect(t.statuses.at(-1)).toBe('disconnected');
+  });
 });

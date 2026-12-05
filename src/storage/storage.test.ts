@@ -6,6 +6,7 @@ import {
   createDrill,
   deleteDrill,
   moveDrill,
+  saveDrill,
   storedDrills,
   updateDrillSteps,
 } from '../domain/library';
@@ -63,6 +64,12 @@ describe('Storage (IndexedDB)', () => {
 });
 
 describe('library', () => {
+  it('saving an untouched factory drill keeps it identical to the factory version', () => {
+    let lib = buildLibrary([], null);
+    for (const d of Object.values(lib.drills)) lib = saveDrill(lib, d);
+    expect(storedDrills(lib)).toEqual([]);
+  });
+
   it('only stores custom drills and edited factory drills', () => {
     let lib = buildLibrary([], null);
     expect(storedDrills(lib)).toEqual([]);
