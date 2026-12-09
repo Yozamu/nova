@@ -18,7 +18,7 @@ app is kept in [`legacy/`](legacy/) as a reference and as the test oracle for th
 - Session settings summed up in one line (reps/time switch at hand), the rest in a panel with sliders and a
   short explanation of each setting; estimated duration on every drill
 - Reps or time mode, pause between passes, countdown (0–5 s, tap to skip); full-screen run view readable
-  from the table, with a big pause button, hold-to-stop, the pass number and the balls drawn for the pass
+  from the table, with a big pause button, a one-tap stop button, the pass number and the balls drawn for the pass
 - **Training programs**: drills played one after the other with rests in between
 - **Intensity** (speed and rhythm ±30 %) during a session, and **table calibration** (height/drop offsets),
   without changing the drills

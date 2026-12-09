@@ -5,7 +5,6 @@ import { isMultiLevel, stepsForLevel } from '../../domain/ball';
 import { displayName } from '../../domain/names';
 import { formatClock, useT } from '../../i18n';
 import { ArrowIcon, PauseIcon, PlayIcon } from '../../ui/icons';
-import { HoldButton } from '../../ui/HoldButton';
 import { DrillPreview } from '../home/DrillPreview';
 import { fmtPct } from '../home/SessionSettings';
 
@@ -42,9 +41,9 @@ export function RunOverlay() {
           <div className="muted">{run.drillName}</div>
         </div>
         <div className="run-bottom">
-          <HoldButton className="run-stop" label={t('holdToStop')} onHold={stopRun}>
-            {t('holdToStop')}
-          </HoldButton>
+          <button type="button" className="stop-btn run-stop" onClick={stopRun}>
+            {t('stop')}
+          </button>
         </div>
       </div>
     );
@@ -157,9 +156,9 @@ function DrillRunView() {
             <PlayIcon /> {t('startNow')}
           </button>
         )}
-        <HoldButton className="run-stop" label={t('holdToStop')} onHold={stopRun}>
-          {t('holdToStop')}
-        </HoldButton>
+        <button type="button" className="stop-btn run-stop" onClick={stopRun}>
+          {t('stop')}
+        </button>
       </div>
     </div>
   );
@@ -234,9 +233,9 @@ function RestView() {
         <button className="btn btn-primary run-big" onClick={skipRest}>
           <PlayIcon /> {t('skipRest')}
         </button>
-        <HoldButton className="run-stop" label={t('holdToStopProgram')} onHold={stopRun}>
-          {t('holdToStopProgram')}
-        </HoldButton>
+        <button type="button" className="stop-btn run-stop" onClick={stopRun}>
+          {t('stopProgram')}
+        </button>
       </div>
     </div>
   );

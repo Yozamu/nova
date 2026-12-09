@@ -1,4 +1,4 @@
-/* Session panel, sliders, hold button, history calendar, search, swipe (loaded after mobile.css). */
+/* Session panel, sliders, stop button, history calendar, search, swipe (loaded after mobile.css). */
 
 /* ---------- Session summary + settings panel ---------- */
 .card.session {
@@ -258,10 +258,8 @@
   margin-top: 0;
 }
 
-/* ---------- Hold to stop ---------- */
-.hold-btn {
-  position: relative;
-  overflow: hidden;
+/* ---------- Stop ---------- */
+.stop-btn {
   background: rgba(214, 48, 49, 0.12);
   color: var(--danger);
   font-weight: 800;
@@ -269,23 +267,11 @@
   border-radius: 18px;
   min-height: 56px;
   width: 100%;
-  touch-action: none;
   user-select: none;
   -webkit-user-select: none;
 }
-.hold-fill {
-  position: absolute;
-  inset: 0;
-  width: 0;
-  background: var(--danger);
-  opacity: 0.35;
-}
-.hold-btn.holding .hold-fill {
-  width: 100%;
-  transition: width var(--hold-ms) linear;
-}
-.hold-text {
-  position: relative;
+.stop-btn:active {
+  background: rgba(214, 48, 49, 0.3);
 }
 
 /* ---------- Pass chips ---------- */

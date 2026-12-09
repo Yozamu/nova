@@ -40,7 +40,7 @@ Version web : https://yozamu.github.io/nova/ (Chrome Android). Version Android :
 - [ ] Calibrage (menu) : hauteur +5 et placement +1 décalent bien toutes les balles ; remettre à 0 ensuite
 - [ ] Programme de 2 exercices avec 20 s de repos : enchaînement, écran de repos, « Passer le repos »
 - [ ] Bouton retour Android pendant un exercice : met en pause (ne quitte pas)
-- [ ] « Maintenir pour arrêter » : un toucher court ne fait rien, un appui maintenu arrête le robot
+- [ ] « Stop » pendant un exercice : un simple toucher arrête le robot
 - [ ] Exercice aléatoire : « Ce passage » montre bien l'ordre des balles lancées
 - [ ] Éditeur, « Test auto » activé : le robot envoie la balle environ 1 s après chaque réglage
 
