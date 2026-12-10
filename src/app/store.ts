@@ -17,7 +17,7 @@ import { isNative } from '../platform';
 import { translate, type MessageKey } from '../i18n';
 import type { SharePayload } from '../domain/share';
 import { displayName } from '../domain/names';
-import { installSparring, SPARRING_PACK } from '../domain/packs';
+import { installSparring, resetSparring, SPARRING_PACK, SPARRING_V2, upgradeSparring } from '../domain/packs';
 
 export interface SessionSummary {
   drills: number;
@@ -235,7 +235,9 @@ export async function initApp(): Promise<void> {
       programs: data.programs,
       notes: data.notes,
     });
-    if (!get().settings.installedPacks.includes(SPARRING_PACK)) installSparringPack(false);
+    const packs = get().settings.installedPacks;
+    if (!packs.includes(SPARRING_PACK)) installSparringPack();
+    else if (!packs.includes(SPARRING_V2)) upgradeSparringPack();
   } catch (e) {
     log('Storage unavailable: ' + (e instanceof Error ? e.message : String(e)));
   }
@@ -447,20 +449,52 @@ export async function replaceHistory(history: HistoryEntry[]) {
   await storage?.replaceHistory(sorted);
 }
 
-/**
- * Installs the "Sparring" pack (once, at startup), or puts back what was deleted of it (from the
- * settings): drills and programs still there are kept, edited or not.
- */
-export function installSparringPack(manual = true) {
+function markPackInstalled() {
+  const installed = get().settings.installedPacks;
+  const missing = [SPARRING_PACK, SPARRING_V2].filter((p) => !installed.includes(p));
+  if (missing.length) updateSettings({ installedPacks: [...installed, ...missing] });
+}
+
+/** Installs the "Sparring" pack once, at startup, with its current values. */
+function installSparringPack() {
   const { lib, programs, settings } = get();
   const res = installSparring(lib, programs, settings.language);
   if (res.added) {
     commitLib(res.lib);
     commitPrograms(res.programs);
   }
-  if (!settings.installedPacks.includes(SPARRING_PACK))
-    updateSettings({ installedPacks: [...settings.installedPacks, SPARRING_PACK] });
-  if (manual) toast(res.added ? tr('packRestored', { n: res.added }) : tr('packComplete'));
+  markPackInstalled();
+}
+
+/** Gives the pack drills of an older install their current values (once, at startup). */
+function upgradeSparringPack() {
+  const { lib, settings } = get();
+  const res = upgradeSparring(lib, settings.language);
+  if (res.changed) {
+    commitLib(res.lib);
+    toast(tr('packUpgraded', { n: res.changed }));
+  }
+  markPackInstalled();
+}
+
+/**
+ * Puts the "Sparring" pack back as shipped (from the settings): deleted drills and programs come
+ * back and edited ones are reset, with an "Undo" button.
+ */
+export function resetSparringPack() {
+  const { lib, programs, settings } = get();
+  const res = resetSparring(lib, programs, settings.language);
+  markPackInstalled();
+  if (!res.changed) return toast(tr('packComplete'));
+  commitLib(res.lib);
+  commitPrograms(res.programs);
+  toast(tr('packRestored', { n: res.changed }), {
+    label: tr('undo'),
+    run: () => {
+      commitLib(lib);
+      commitPrograms(programs);
+    },
+  });
 }
 
 export async function eraseAll() {

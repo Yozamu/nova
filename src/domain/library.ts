@@ -2,6 +2,8 @@ import { factoryDrill, factoryDrills, defaultFolders, FACTORY_FOLDERS, LEGACY_EM
 import { newId } from './history';
 import { newStep, normalizeStep } from './ball';
 import { MAX_NAME_LENGTH, type Drill, type Folder, type Step } from './types';
+import { isModifiedSparring, sparringDrill } from './packs';
+import type { Language } from './settings';
 
 /** All drills and their folders (folder order = display order). */
 export interface Library {
@@ -122,18 +124,29 @@ export function deleteDrill(lib: Library, id: string): Library {
   };
 }
 
-export function restoreFactoryDrill(lib: Library, id: string): Library {
-  const fresh = factoryDrill(id);
-  if (!fresh) return lib;
-  return { ...lib, drills: { ...lib.drills, [id]: fresh } };
-}
-
 export function isModifiedFactory(drill: Drill): boolean {
   if (!drill.builtIn) return false;
   const fresh = factoryDrill(drill.id);
   return (
     !!fresh && JSON.stringify({ ...fresh, updatedAt: '' }) !== JSON.stringify({ ...drill, updatedAt: '' })
   );
+}
+
+/** The shipped version of a drill: factory drills and drills of the Sparring pack, null for the others. */
+export function originalDrill(id: string, lang: Language): Drill | null {
+  return factoryDrill(id) ?? sparringDrill(id, lang);
+}
+
+/** True when a factory or pack drill differs from its shipped version (and can be restored). */
+export function isModified(drill: Drill): boolean {
+  return drill.builtIn ? isModifiedFactory(drill) : isModifiedSparring(drill);
+}
+
+/** Puts a factory or pack drill back to its shipped version. */
+export function restoreOriginal(lib: Library, id: string, lang: Language): Library {
+  const fresh = originalDrill(id, lang);
+  if (!fresh || !lib.drills[id]) return lib;
+  return { ...lib, drills: { ...lib.drills, [id]: fresh } };
 }
 
 /** Moves a drill to a folder at a position (also used to reorder inside a folder). */

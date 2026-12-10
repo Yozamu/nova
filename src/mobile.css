@@ -628,7 +628,7 @@
   width: 100%;
   height: auto;
   margin: 2px 0 10px;
-  touch-action: none;
+  touch-action: pan-y; /* the page scrolls over it; sideways drags pick the spot */
   cursor: pointer;
   display: block;
 }

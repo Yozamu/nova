@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import {
   commitLibWithUndo,
   eraseAll,
-  installSparringPack,
+  resetSparringPack,
   isNativeApp,
   updateSettings,
   useApp,
@@ -302,7 +302,12 @@ export function Menu({ onClose }: { onClose(): void }) {
             >
               {t('resetStats')}
             </Item>
-            <Item onClick={() => installSparringPack()}>
+            <Item
+              onClick={async () => {
+                if (await confirmDialog({ message: t('restorePackConfirm'), danger: true }))
+                  resetSparringPack();
+              }}
+            >
               <span className="grow">
                 {t('restorePack')}
                 <span className="muted small block">{t('restorePackHint')}</span>

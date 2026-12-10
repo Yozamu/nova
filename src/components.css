@@ -87,6 +87,8 @@
 .slider-track-wrap {
   position: relative;
   height: 44px;
+  /* The page keeps the vertical scroll; sideways drags are handled by the slider (see Slider.tsx). */
+  touch-action: pan-y;
 }
 .slider-track,
 .slider-fill {
@@ -119,7 +121,8 @@
   background: transparent;
   -webkit-appearance: none;
   appearance: none;
-  touch-action: pan-y;
+  /* Pointer input goes to the wrapper: the range input stays for the keyboard and screen readers. */
+  pointer-events: none;
 }
 .slider input[type='range']::-webkit-slider-runnable-track {
   height: 44px;

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import {
   commitLib,
   commitLibWithUndo,
@@ -12,8 +12,14 @@ import {
 import { useBack } from '../../app/back';
 import { isMultiLevel, makeLevels, maxScatterFor, newStep, normalizeVary } from '../../domain/ball';
 import { hasVary } from '../../domain/sequence';
-import { cleanName, createDrill, deleteDrill, isModifiedFactory, saveDrill } from '../../domain/library';
-import { factoryDrill } from '../../domain/defaults';
+import {
+  cleanName,
+  createDrill,
+  deleteDrill,
+  isModified,
+  originalDrill,
+  saveDrill,
+} from '../../domain/library';
 import { displayName } from '../../domain/names';
 import { NO_VARY, VARY_MAX, type Ball, type Drill, type Step, type Vary } from '../../domain/types';
 import { maxSpinFor } from '../../protocol/physics';
@@ -30,10 +36,13 @@ import {
   CopyIcon,
   PencilIcon,
   PlusIcon,
+  RedoIcon,
   ShareIcon,
   SwapIcon,
   TrashIcon,
+  UndoIcon,
 } from '../../ui/icons';
+import { initHistory, undoReducer, type UndoAction, type UndoHistory } from '../../ui/undoHistory';
 import { Stepper } from '../../ui/Stepper';
 import { Slider } from '../../ui/Slider';
 import { Trajectory } from './Trajectory';
@@ -46,6 +55,13 @@ import { TablePicker } from './TablePicker';
 import { folderDisplayName } from '../home/folderName';
 
 const clone = <T,>(v: T): T => structuredClone(v);
+
+/** What one undo step puts back: the drill and whether its levels are edited apart. */
+interface Snap {
+  draft: Drill;
+  multi: boolean;
+}
+const snapReducer = undoReducer as (h: UndoHistory<Snap>, a: UndoAction<Snap>) => UndoHistory<Snap>;
 
 /** Full-screen drill editor. Works on a draft; nothing is saved until "Save". */
 export function Editor() {
@@ -73,11 +89,20 @@ function EditorScreen({ original }: { original: Drill }) {
   const lang = useApp((s) => s.settings.language);
   const connected = useApp((s) => s.connection.status === 'ready');
   const leftHanded = useApp((s) => s.settings.leftHanded);
-  const [draft, setDraft] = useState<Drill>(() => clone(original));
   // Levels are shown only when the versions differ (or the user just asked for 3 levels).
   // Identical versions (factory "Combined" / "Complex" drills) are edited together.
-  const [multi, setMulti] = useState(() => isMultiLevel(original));
-  const [levelIndex, setLevelIndex] = useState(multi ? level - 1 : 0);
+  // Every change goes through the undo history (one step per gesture).
+  const [history, dispatch] = useReducer(snapReducer, null, () =>
+    initHistory<Snap>({ draft: clone(original), multi: isMultiLevel(original) }),
+  );
+  const { draft, multi } = history.present;
+  const edit = (fn: (s: Snap) => Snap, key?: string) => dispatch({ type: 'edit', fn, key, at: Date.now() });
+  const setDraft = (fn: (d: Drill) => Drill) => edit((s) => ({ ...s, draft: fn(s.draft) }));
+  const undo = () => dispatch({ type: 'undo' });
+  const redo = () => dispatch({ type: 'redo' });
+  const [levelPick, setLevelIndex] = useState(multi ? level - 1 : 0);
+  // An undo can take the levels away: fall back to the single sequence.
+  const levelIndex = multi ? Math.min(levelPick, draft.levels.length - 1) : 0;
   const steps = draft.levels[levelIndex] ?? [];
   const dirty = useMemo(() => JSON.stringify(draft) !== JSON.stringify(original), [draft, original]);
   // Balls are folded into one line each when there are several, so the whole drill fits on screen.
@@ -97,19 +122,43 @@ function EditorScreen({ original }: { original: Drill }) {
     return () => document.body.classList.remove('locked');
   }, []);
 
-  const setSteps = (fn: (steps: Step[]) => Step[]) =>
-    setDraft((d) => {
-      if (!multi) {
-        const next = fn(clone(d.levels[0] ?? []));
-        return { ...d, levels: d.levels.map(() => clone(next)) };
-      }
-      return { ...d, levels: d.levels.map((l, i) => (i === levelIndex ? fn(clone(l)) : l)) };
-    });
+  // Ctrl+Z / Ctrl+Y (or Ctrl+Shift+Z) outside text fields.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (
+        !(e.ctrlKey || e.metaKey) ||
+        (e.target as HTMLElement | null)?.closest?.('input[type=text], textarea')
+      )
+        return;
+      const k = e.key.toLowerCase();
+      if (k === 'z' && !e.shiftKey) dispatch({ type: 'undo' });
+      else if (k === 'y' || (k === 'z' && e.shiftKey)) dispatch({ type: 'redo' });
+      else return;
+      e.preventDefault();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  const setSteps = (fn: (steps: Step[]) => Step[], key?: string) =>
+    edit(
+      (s) => {
+        const d = s.draft;
+        if (!s.multi) {
+          const next = fn(clone(d.levels[0] ?? []));
+          return { ...s, draft: { ...d, levels: d.levels.map(() => clone(next)) } };
+        }
+        return {
+          ...s,
+          draft: { ...d, levels: d.levels.map((l, i) => (i === levelIndex ? fn(clone(l)) : l)) },
+        };
+      },
+      key && `${levelIndex}:${key}`,
+    );
 
   const toggleLevels = async () => {
     if (!multi) {
-      setDraft((d) => ({ ...d, levels: makeLevels(d.levels[0] ?? []) }));
-      setMulti(true);
+      edit((s) => ({ draft: { ...s.draft, levels: makeLevels(s.draft.levels[0] ?? []) }, multi: true }));
       setLevelIndex(0);
       return;
     }
@@ -119,8 +168,7 @@ function EditorScreen({ original }: { original: Drill }) {
       !(await confirmDialog({ message: t('keepOneLevel', { n }), confirmLabel: t('keepOneLevelConfirm') }))
     )
       return;
-    setDraft((d) => ({ ...d, levels: [clone(d.levels[levelIndex] ?? [])] }));
-    setMulti(false);
+    edit((s) => ({ draft: { ...s.draft, levels: [clone(s.draft.levels[levelIndex] ?? [])] }, multi: false }));
     setLevelIndex(0);
   };
 
@@ -140,12 +188,15 @@ function EditorScreen({ original }: { original: Drill }) {
     const ball: Ball = { ...current, ...patch };
     delete ball.exact; // edited: computed from the visible values from now on
     ball.spin = Math.min(ball.spin, maxSpinFor(ball.speed));
-    setSteps((s) => {
-      const step = s[si]!;
-      step.variants[vi] = ball;
-      if (vi === 0) step.scatter = Math.min(step.scatter, maxScatterFor(ball.drop));
-      return s;
-    });
+    setSteps(
+      (s) => {
+        const step = s[si]!;
+        step.variants[vi] = ball;
+        if (vi === 0) step.scatter = Math.min(step.scatter, maxScatterFor(ball.drop));
+        return s;
+      },
+      `ball:${si}:${vi}:${Object.keys(patch).join(',')}`,
+    );
     if (autoTest && connected) {
       if (autoTimer.current) clearTimeout(autoTimer.current);
       autoTimer.current = setTimeout(() => void testBall(ball), 1000);
@@ -224,6 +275,24 @@ function EditorScreen({ original }: { original: Drill }) {
               <PencilIcon />
             </button>
           )}
+          <button
+            className="icon-btn"
+            aria-label={t('undoEdit')}
+            title={t('undoEdit')}
+            disabled={!history.past.length}
+            onClick={undo}
+          >
+            <UndoIcon />
+          </button>
+          <button
+            className="icon-btn"
+            aria-label={t('redoEdit')}
+            title={t('redoEdit')}
+            disabled={!history.future.length}
+            onClick={redo}
+          >
+            <RedoIcon />
+          </button>
           <button
             className="icon-btn"
             aria-label={t('share')}
@@ -341,15 +410,18 @@ function EditorScreen({ original }: { original: Drill }) {
                 setSteps((s) => {
                   s[si]!.scatter = Math.min(v, maxScatterFor(s[si]!.variants[0]!.drop));
                   return s;
-                })
+                }, `scatter:${si}`)
               }
               onVary={(patch) =>
-                setSteps((s) => {
-                  const vary = normalizeVary({ ...NO_VARY, ...s[si]!.vary, ...patch });
-                  if (vary) s[si]!.vary = vary;
-                  else delete s[si]!.vary;
-                  return s;
-                })
+                setSteps(
+                  (s) => {
+                    const vary = normalizeVary({ ...NO_VARY, ...s[si]!.vary, ...patch });
+                    if (vary) s[si]!.vary = vary;
+                    else delete s[si]!.vary;
+                    return s;
+                  },
+                  `vary:${si}:${Object.keys(patch).join(',')}`,
+                )
               }
               onDuplicate={() => {
                 setSteps((s) => {
@@ -391,25 +463,22 @@ function EditorScreen({ original }: { original: Drill }) {
       </div>
 
       <footer className="editor-footer">
-        {!draft.builtIn ? (
+        {!draft.builtIn && (
           <button className="btn btn-danger icon-only" aria-label={t('delete')} onClick={remove}>
             <TrashIcon />
           </button>
-        ) : (
-          isModifiedFactory(draft) && (
-            <button
-              className="btn btn-ghost"
-              onClick={() => {
-                const fresh = factoryDrill(draft.id);
-                if (!fresh) return;
-                setDraft({ ...fresh, updatedAt: draft.updatedAt });
-                setMulti(isMultiLevel(fresh));
-                if (!isMultiLevel(fresh)) setLevelIndex(0);
-              }}
-            >
-              {t('restoreFactoryShort')}
-            </button>
-          )
+        )}
+        {isModified(draft) && (
+          <button
+            className="btn btn-ghost"
+            onClick={() => {
+              const fresh = originalDrill(draft.id, lang);
+              if (!fresh) return;
+              edit(() => ({ draft: { ...fresh, updatedAt: draft.updatedAt }, multi: isMultiLevel(fresh) }));
+            }}
+          >
+            {t(draft.builtIn ? 'restoreFactoryShort' : 'restoreOriginalShort')}
+          </button>
         )}
         <button
           className="btn btn-outline"

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { vibrate } from '../platform';
+import { TOUCH_SLOP } from './touchGesture';
 
 interface Props {
   label: string;
@@ -59,9 +60,13 @@ export function Stepper({
     }
   };
 
+  // A finger only acts on release (a tap) or after resting still (a hold that repeats): a touch that
+  // starts a page scroll on a button changes nothing.
+  const pending = useRef<{ dir: 1 | -1; x: number; y: number } | null>(null);
   const stopRepeat = () => {
     if (repeat.current) clearTimeout(repeat.current);
     repeat.current = null;
+    pending.current = null;
   };
   const startRepeat = (dir: 1 | -1) => {
     stopRepeat();
@@ -84,9 +89,26 @@ export function Stepper({
       disabled={dir > 0 ? value >= max : value <= min}
       onPointerDown={(e) => {
         e.preventDefault();
-        startRepeat(dir);
+        if (e.pointerType === 'mouse' || e.pointerType === 'pen') return startRepeat(dir);
+        stopRepeat();
+        pending.current = { dir, x: e.clientX, y: e.clientY };
+        repeat.current = setTimeout(() => {
+          pending.current = null;
+          startRepeat(dir);
+        }, 350);
       }}
-      onPointerUp={stopRepeat}
+      onPointerMove={(e) => {
+        const p = pending.current;
+        if (p && Math.hypot(e.clientX - p.x, e.clientY - p.y) > TOUCH_SLOP) stopRepeat();
+      }}
+      onPointerUp={() => {
+        const tap = pending.current;
+        stopRepeat();
+        if (tap) {
+          void vibrate(8);
+          commit(latest.current + tap.dir * step);
+        }
+      }}
       onPointerLeave={stopRepeat}
       onPointerCancel={stopRepeat}
       onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && commit(value + dir * step)}

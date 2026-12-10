@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useHorizontalDrag } from './touchGesture';
 
 interface Props {
   label: string;
@@ -23,7 +24,9 @@ interface Props {
 
 /**
  * Slider with its value next to the label; tapping the value lets you type it.
- * 44 px tall touch area.
+ * 44 px tall touch area. With a finger the value only moves on a clearly sideways drag, and by the
+ * distance moved (no jump to the finger): scrolling the page over a slider never changes it.
+ * The mouse clicks or drags to a position as usual; the keyboard uses the range input.
  */
 export function Slider({
   label,
@@ -49,6 +52,27 @@ export function Slider({
     const c = Math.min(max, Math.max(min, v));
     return Number((Math.round(c / step) * step).toFixed(4));
   };
+  const wrap = useRef<HTMLDivElement>(null);
+  const start = useRef(value);
+  const set = (v: number) => {
+    const next = clampRound(v);
+    if (next !== value) onChange(next);
+  };
+  const width = () => wrap.current?.getBoundingClientRect().width || 1;
+  const atPointer = (e: React.PointerEvent) => {
+    const rect = wrap.current!.getBoundingClientRect();
+    return min + ((e.clientX - rect.left) / (rect.width || 1)) * (max - min);
+  };
+  const drag = useHorizontalDrag({
+    onDragStart(e) {
+      start.current = value;
+      if (e.pointerType === 'mouse' || e.pointerType === 'pen') set(atPointer(e));
+    },
+    onDrag(e, dx) {
+      if (e.pointerType === 'mouse' || e.pointerType === 'pen') set(atPointer(e));
+      else set(start.current + (dx / width()) * (max - min));
+    },
+  });
   const pct = ((Math.min(max, Math.max(min, value)) - min) / (max - min)) * 100;
   const zero = centered ? ((0 - min) / (max - min)) * 100 : 0;
   const fillFrom = Math.min(zero, pct);
@@ -81,7 +105,14 @@ export function Slider({
     </button>
   );
   const track = (
-    <div className="slider-track-wrap">
+    <div
+      ref={wrap}
+      className="slider-track-wrap"
+      onPointerDown={drag.onPointerDown}
+      onPointerMove={drag.onPointerMove}
+      onPointerUp={drag.onPointerUp}
+      onPointerCancel={drag.onPointerCancel}
+    >
       <div className="slider-track" />
       <div className="slider-fill" style={{ left: `${fillFrom}%`, width: `${fillTo - fillFrom}%` }} />
       <input

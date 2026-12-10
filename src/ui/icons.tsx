@@ -298,3 +298,17 @@ export const ProgramsIcon = () => (
     <polygon points="15 12 21 15.5 15 19 15 12" fill="currentColor" />
   </svg>
 );
+/** Undo: an arrow curling back to the left. */
+export const UndoIcon = () => (
+  <svg {...base}>
+    <polyline points="9 14 4 9 9 4" />
+    <path d="M20 20v-7a4 4 0 0 0-4-4H4" />
+  </svg>
+);
+/** Redo: an arrow curling forward to the right. */
+export const RedoIcon = () => (
+  <svg {...base}>
+    <polyline points="15 14 20 9 15 4" />
+    <path d="M4 20v-7a4 4 0 0 1 4-4h12" />
+  </svg>
+);

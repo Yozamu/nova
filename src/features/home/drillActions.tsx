@@ -16,10 +16,10 @@ import {
   deleteDrill,
   deleteFolder,
   folderOf,
-  isModifiedFactory,
+  isModified,
   moveDrill,
   renameFolder,
-  restoreFactoryDrill,
+  restoreOriginal,
 } from '../../domain/library';
 import { displayName } from '../../domain/names';
 import type { Translate } from '../../i18n';
@@ -54,7 +54,9 @@ export async function drillActions(drillId: string, t: Translate) {
     { value: 'share', label: t('share') },
     { value: 'duplicate', label: t('duplicate') },
     ...(custom ? [{ value: 'move', label: t('moveTo') }] : []),
-    ...(isModifiedFactory(drill) ? [{ value: 'restore', label: t('restoreFactory'), danger: true }] : []),
+    ...(isModified(drill)
+      ? [{ value: 'restore', label: t(custom ? 'restoreOriginal' : 'restoreFactory'), danger: true }]
+      : []),
     ...(custom ? [{ value: 'delete', label: t('delete'), danger: true }] : []),
   ];
   const choice = await chooseDialog({ title: name, options });
@@ -93,7 +95,10 @@ export async function drillActions(drillId: string, t: Translate) {
       return;
     }
     case 'restore':
-      return commitLibWithUndo(restoreFactoryDrill(lib, drillId), t('restoredFactory', { name }));
+      return commitLibWithUndo(
+        restoreOriginal(lib, drillId, settings.language),
+        t('restoredFactory', { name }),
+      );
     case 'delete':
       return commitLibWithUndo(deleteDrill(lib, drillId), t('deleted', { name }));
   }

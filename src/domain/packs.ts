@@ -11,6 +11,11 @@ import type { Ball, Drill, Folder, Step, Vary } from './types';
  * Drills are written for a right-hander (− = backhand); left-handed mode mirrors them.
  */
 export const SPARRING_PACK = 'sparring';
+/**
+ * Marker of the current values of the pack in `installedPacks`. Version 2 brought every ball back
+ * close to the factory drills (version 1 sent many balls out): installs without it get the new values.
+ */
+export const SPARRING_V2 = 'sparring@2';
 export const SPARRING_FOLDER: Pick<Folder, 'id' | 'name'> = { id: 'sparring', name: 'Sparring' };
 
 type Name = Record<Language, string>;
@@ -35,32 +40,39 @@ interface PackDrill {
   levels?: boolean;
 }
 
-// A short ball: slow with backspin (the factory presets never go below speed 2, to check on the robot).
-const short = (drop: number, bpm: number) => b(1.5, -3, 50, drop, bpm);
+/*
+ * Every ball stays close to the factory drills, which are known to land on the table:
+ *   Push  = backspin 2-4, speed 2,   height 50, drop ±5, 36-48/min
+ *   Loop  = backspin 3-5, speed 2.5, height 50, drop ±5, 36-48/min (a ball to loop against)
+ *   Drive = topspin 2,    speed 3,   height 50, drop ±5, 54-72/min
+ * So: speed 2-3 (3.5 at most with the random spread), spin up to 5, height 50 (only the smash balls
+ * go a little higher), drop ±6 at most and small spreads. Higher speeds and heights send balls out.
+ */
+
+/** A short ball: the factory push of level 2 (slowest speed, more backspin). */
+const short = (drop: number, bpm: number) => b(2, -3, 50, drop, bpm);
+const push = (drop: number, bpm: number) => b(2, -2, 50, drop, bpm);
+const drive = (drop: number, bpm: number, spin = 2) => b(3, spin, 50, drop, bpm);
+const chop = (drop: number, bpm: number, spin = -4) => b(2.5, spin, 50, drop, bpm);
 
 const DRILLS: PackDrill[] = [
   {
     key: 'pusher',
     name: { fr: 'Le pousseur patient', en: 'The patient pusher' },
     steps: [
-      ...st([b(2, -2.5, 50, -5, 40)], { scatter: 2, vary: { bpm: 5 } }),
-      ...st([b(2, -2, 50, -5, 40), b(2, -2, 50, 4, 40)], { scatter: 2, vary: { bpm: 5 } }),
+      ...st([push(-5, 36)], { scatter: 1, vary: { bpm: 4 } }),
+      ...st([push(-5, 36), push(5, 36)], { scatter: 1, vary: { bpm: 4 } }),
       // The attack comes on ball 3 (one time in three) or 4.
-      ...st([b(2, -2, 50, -3, 42), b(2, -2, 50, 3, 42), b(4, 2, 45, 6, 42)], {
-        scatter: 1,
-        vary: { bpm: 5 },
-      }),
-      ...st([b(4.5, 2, 45, -7, 45), b(4.5, 2, 45, 7, 45), b(4, 2, 45, 1, 45)], {
-        vary: { speed: 0.5, bpm: 5 },
-      }),
+      ...st([push(-3, 40), push(3, 40), drive(5, 40)], { scatter: 1, vary: { bpm: 4 } }),
+      ...st([drive(-5, 54), drive(5, 54), drive(1, 54)], { vary: { speed: 0.5, bpm: 4 } }),
     ],
   },
   {
     key: 'blocker',
     name: { fr: 'Le bloqueur', en: 'The blocker' },
     levels: true,
-    steps: st([b(4.5, 1, 40, -7, 58), b(4.5, 1, 40, -3, 58), b(4.5, 1, 40, 2, 58), b(4.5, 1, 40, 7, 58)], {
-      vary: { speed: 0.5, bpm: 8 },
+    steps: st([drive(-6, 54, 1.5), drive(-2, 54, 1.5), drive(2, 54, 1.5), drive(6, 54, 1.5)], {
+      vary: { speed: 0.5, bpm: 4 },
       times: 6,
     }),
   },
@@ -69,33 +81,26 @@ const DRILLS: PackDrill[] = [
     name: { fr: 'Le défenseur', en: 'The chopper' },
     steps: [
       // Same chop, different spin, and now and then a ball with (almost) no spin.
-      ...st([b(3, -6, 60, -5, 38), b(3, -6, 60, 5, 38), b(3, 0, 60, -2, 38)], {
-        scatter: 2,
-        vary: { spin: 2, height: 10 },
-        times: 4,
-      }),
-      ...st([b(3, -6, 60, -5, 38), b(3, -6, 60, 5, 38), b(4, 3, 50, 6, 45)], {
-        scatter: 2,
-        vary: { spin: 2 },
-      }),
+      ...st([chop(-5, 36), chop(5, 36), chop(-2, 36, 0)], { scatter: 1, vary: { spin: 1 }, times: 4 }),
+      ...st([chop(-5, 36), chop(5, 36), drive(5, 45)], { scatter: 1, vary: { spin: 1 } }),
     ],
   },
   {
     key: 'looper',
     name: { fr: 'Le lifteur', en: 'The looper' },
     levels: true,
-    steps: st([b(4.5, 6, 65, -6, 48), b(4.5, 6, 65, 6, 48), b(4.5, 6, 65, 1, 48)], {
-      scatter: 2,
-      vary: { speed: 1, spin: 1.5, bpm: 6 },
+    steps: st([drive(-5, 48, 3), drive(5, 48, 3), drive(1, 48, 3)], {
+      scatter: 1,
+      vary: { speed: 0.5, spin: 1, bpm: 4 },
       times: 5,
     }),
   },
   {
     key: 'sunday',
     name: { fr: 'Le partenaire du dimanche', en: 'The Sunday partner' },
-    steps: st([b(2.5, 1, 70, 0, 45)], {
-      scatter: 7,
-      vary: { height: 15, speed: 1, spin: 1, bpm: 10 },
+    steps: st([b(2.5, 1, 50, 0, 45)], {
+      scatter: 4,
+      vary: { height: 5, speed: 0.5, spin: 1, bpm: 8 },
       times: 4,
     }),
   },
@@ -104,60 +109,46 @@ const DRILLS: PackDrill[] = [
     name: { fr: 'Le joueur complet', en: 'The all-rounder' },
     levels: true,
     steps: [
-      ...st([b(2, -2.5, 50, -5, 40), short(2, 40), b(3.5, 3, 50, -6, 40)], { scatter: 1 }),
-      ...st(
-        [
-          b(3.5, 3, 50, -6, 50),
-          b(3.5, 3, 50, 6, 50),
-          b(4.5, 6, 65, 1, 50),
-          b(4.5, 1, 40, -3, 50),
-          b(3, -5, 60, 4, 50),
-        ],
-        { scatter: 2, vary: { speed: 1, spin: 1, bpm: 6 }, times: 4 },
-      ),
+      ...st([push(-5, 40), short(2, 40), drive(-5, 40)], { scatter: 1 }),
+      ...st([drive(-5, 50), drive(5, 50), drive(1, 50, 3), drive(-3, 50, 1), chop(4, 50)], {
+        scatter: 1,
+        vary: { speed: 0.5, spin: 1, bpm: 4 },
+        times: 4,
+      }),
     ],
   },
   {
     key: 'my-serve',
     name: { fr: 'Mon service, sa remise', en: 'My serve, their return' },
     steps: [
-      ...st([b(2.5, -3, 50, -6, 40), short(3, 40), b(3, 2, 50, 5, 40)]),
-      ...st([b(3.5, 3, 50, -5, 50), b(3.5, 3, 50, 5, 50)], {
-        scatter: 3,
-        vary: { speed: 0.5, bpm: 6 },
-        times: 2,
-      }),
+      ...st([push(-5, 40), short(3, 40), drive(5, 40, 1)]),
+      ...st([drive(-5, 50), drive(5, 50)], { scatter: 1.5, vary: { speed: 0.5, bpm: 4 }, times: 2 }),
     ],
   },
   {
     key: 'their-serve',
     name: { fr: 'Son service, ma remise', en: 'Their serve, my return' },
     steps: [
-      ...st([short(-3, 40), short(0, 40), short(3, 40), b(3.5, 1, 45, -7, 40)]),
-      ...st([b(2.5, -2.5, 50, -5, 45), b(4, 3, 50, 5, 45), b(4, 3, 50, -6, 45)]),
-      ...st([b(3.5, 3, 50, -4, 50), b(3.5, 3, 50, 5, 50)], { scatter: 3, vary: { bpm: 6 } }),
+      ...st([short(-3, 40), short(0, 40), short(3, 40), drive(-5, 40, 1)]),
+      ...st([push(-5, 45), drive(5, 45), drive(-5, 45)]),
+      ...st([drive(-4, 50), drive(5, 50)], { scatter: 1.5, vary: { bpm: 4 } }),
     ],
   },
   {
     key: 'short-long',
     name: { fr: 'Court-long', en: 'Short-long' },
     levels: true,
-    steps: st([short(-2, 40), short(2, 40), b(3.5, 3, 50, -6, 40), b(3.5, 3, 50, 6, 40)], {
-      vary: { bpm: 6 },
-      times: 4,
-    }),
+    steps: st([short(-2, 40), short(2, 40), drive(-5, 40), drive(5, 40)], { vary: { bpm: 4 }, times: 4 }),
   },
   {
     key: 'elbow',
     name: { fr: 'Le coude', en: 'The elbow' },
     levels: true,
     steps: [
-      ...st([b(4, 2, 45, -7, 52)]),
-      ...st([b(4, 2, 45, 7, 52)]),
+      ...st([drive(-5, 54)]),
+      ...st([drive(5, 54)]),
       // The elbow variant is there twice: one ball in two goes to the crossover point.
-      ...st([b(4, 2, 45, -7, 52), b(4, 2, 45, 7, 52), b(4, 2, 45, 1, 52), b(4, 2, 45, 1, 52)], {
-        vary: { bpm: 6 },
-      }),
+      ...st([drive(-5, 54), drive(5, 54), drive(1, 54), drive(1, 54)], { vary: { bpm: 4 } }),
     ],
   },
   {
@@ -170,7 +161,8 @@ const DRILLS: PackDrill[] = [
   {
     key: 'smash',
     name: { fr: 'Fête du smash', en: 'Smash party' },
-    steps: st([b(3, 3, 85, -5, 34), b(3, 3, 85, 0, 34), b(3, 3, 85, 5, 34)], {
+    // Higher than the factory balls, so slower: a soft lob to put away.
+    steps: st([b(2, 1, 55, -4, 34), b(2, 1, 55, 0, 34), b(2, 1, 55, 4, 34)], {
       vary: { height: 5 },
       times: 6,
     }),
@@ -179,17 +171,11 @@ const DRILLS: PackDrill[] = [
     key: 'chaos',
     name: { fr: 'Chaos 60 s', en: 'Chaos 60 s' },
     levels: true,
-    steps: st(
-      [
-        b(2, -2, 50, -5, 48),
-        b(2, -2, 50, 5, 48),
-        b(3, 2, 50, -5, 48),
-        b(3, 2, 50, 5, 48),
-        short(0, 48),
-        b(4.5, 5, 60, 1, 48),
-      ],
-      { scatter: 2, vary: { speed: 1, spin: 1, bpm: 8 }, times: 6 },
-    ),
+    steps: st([push(-5, 48), push(5, 48), drive(-5, 48), drive(5, 48), short(0, 48), drive(1, 48, 3)], {
+      scatter: 1,
+      vary: { speed: 0.5, spin: 1, bpm: 4 },
+      times: 6,
+    }),
   },
 ];
 
@@ -291,4 +277,77 @@ export function installSparring(
     programs: [...programs, ...newPrograms],
     added: missing.length + newPrograms.length,
   };
+}
+
+const PACK_KEYS = new Set(DRILLS.map((d) => d.key));
+const keyOf = (id: string) => (id.startsWith('sparring-') ? id.slice('sparring-'.length) : null);
+
+/** True for a drill of the Sparring pack (by id), edited or not. */
+export function isSparringDrill(id: string): boolean {
+  const key = keyOf(id);
+  return !!key && PACK_KEYS.has(key);
+}
+
+/** The original version of a pack drill, or null for any other drill. */
+export function sparringDrill(id: string, lang: Language): Drill | null {
+  if (!isSparringDrill(id)) return null;
+  return sparringDrills(lang).find((d) => d.id === id) ?? null;
+}
+
+const content = (d: Drill) => JSON.stringify({ shuffle: d.shuffle, levels: d.levels });
+
+/** True when a pack drill differs from its original (its name in either language counts as original). */
+export function isModifiedSparring(drill: Drill): boolean {
+  const fr = sparringDrill(drill.id, 'fr');
+  if (!fr) return false;
+  const en = sparringDrill(drill.id, 'en')!;
+  return (drill.name !== fr.name && drill.name !== en.name) || content(drill) !== content(fr);
+}
+
+/**
+ * Puts the whole pack back as shipped: deleted drills and programs come back, edited ones are reset.
+ * `changed` counts the drills and programs that were missing or different.
+ */
+export function resetSparring(
+  lib: Library,
+  programs: Program[],
+  lang: Language,
+): { lib: Library; programs: Program[]; changed: number } {
+  const installed = installSparring(lib, programs, lang);
+  let changed = installed.added;
+  const drills = { ...installed.lib.drills };
+  for (const fresh of sparringDrills(lang)) {
+    const d = drills[fresh.id];
+    if (d && isModifiedSparring(d)) {
+      drills[fresh.id] = fresh;
+      changed++;
+    }
+  }
+  const originals = sparringPrograms(lang);
+  const nextPrograms = installed.programs.map((p) => {
+    const fresh = originals.find((o) => o.id === p.id);
+    if (!fresh || JSON.stringify(fresh.items) === JSON.stringify(p.items)) return p;
+    changed++;
+    return fresh;
+  });
+  if (!changed) return { lib, programs, changed };
+  return { lib: { ...installed.lib, drills }, programs: nextPrograms, changed };
+}
+
+/**
+ * Moves an install of version 1 to the current values: every pack drill still there gets its new
+ * version (version 1 balls went out of the table, so edits made on top of them are dropped too).
+ * Deleted drills stay deleted and programs are kept.
+ */
+export function upgradeSparring(lib: Library, lang: Language): { lib: Library; changed: number } {
+  const drills = { ...lib.drills };
+  let changed = 0;
+  for (const fresh of sparringDrills(lang)) {
+    const d = drills[fresh.id];
+    if (d && content(d) !== content(fresh)) {
+      drills[fresh.id] = { ...fresh, name: d.name };
+      changed++;
+    }
+  }
+  return changed ? { lib: { ...lib, drills }, changed } : { lib, changed };
 }

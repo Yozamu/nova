@@ -14,7 +14,7 @@ import { setReordering, useNav } from '../../app/nav';
 import { useBack } from '../../app/back';
 import { isMultiLevel, stepsForLevel } from '../../domain/ball';
 import { estimateDrill } from '../../domain/estimate';
-import { folderOf, isModifiedFactory, moveDrill } from '../../domain/library';
+import { folderOf, isModified, moveDrill } from '../../domain/library';
 import { displayName } from '../../domain/names';
 import { useT } from '../../i18n';
 import { GripIcon, MoreIcon, PlusIcon } from '../../ui/icons';
@@ -159,7 +159,7 @@ function DrillRow({
         ]
       : []),
     ...(drill.shuffle ? [t('shuffleBadge')] : []),
-    ...(isModifiedFactory(drill) ? [t('modifiedBadge')] : []),
+    ...(isModified(drill) ? [t('modifiedBadge')] : []),
   ].join(' · ');
 
   return (
