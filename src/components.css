@@ -539,13 +539,62 @@
   align-items: stretch;
   gap: 4px;
 }
-.card.session > .seg.mode-inline + .session-amount {
-  margin-top: 0;
-}
-.session-top {
-  display: flex;
+/* Mode / pinned setting | track | value: every track lines up, whatever the labels. */
+.session-grid {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 10px;
+  column-gap: 10px;
+}
+.session-grid .slider.inline,
+.session-quick {
+  display: contents;
+}
+.session-grid .slider-value {
+  justify-self: end;
+}
+.session-quick-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text-light);
+  white-space: nowrap;
+}
+.session-quick-name svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+/* Value then ▼ / ▲ for a precise amount. */
+.slider-side {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+}
+.slider-nudge {
+  display: inline-flex;
+  gap: 2px;
+}
+.slider-nudge button {
+  width: 34px;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--primary);
+  touch-action: manipulation;
+}
+.slider-nudge button:disabled {
+  opacity: 0.35;
+}
+.slider-nudge svg {
+  width: 20px;
+  height: 20px;
 }
 .seg.mode-inline button {
   display: inline-flex;
@@ -556,10 +605,6 @@
 .seg.mode-inline button svg {
   width: 20px;
   height: 20px;
-}
-.session-amount {
-  flex: 1;
-  min-width: 0;
 }
 .slider.inline {
   flex-direction: row;
@@ -574,6 +619,9 @@
   min-width: 96px;
   justify-content: flex-end;
   white-space: nowrap;
+}
+.slider.inline .slider-side .slider-value {
+  min-width: 40px;
 }
 .session-summary {
   display: flex;

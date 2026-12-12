@@ -6,6 +6,12 @@ export const THEMES = ['auto', 'standard', 'ocean', 'forest', 'night'] as const;
 export type Theme = (typeof THEMES)[number];
 export type Language = 'fr' | 'en';
 
+/** Session settings that can be pinned as sliders on the home card, under the passes / duration. */
+export const QUICK_SLIDERS = ['pause', 'speed', 'bpm', 'spin', 'ramp'] as const;
+export type QuickSlider = (typeof QUICK_SLIDERS)[number];
+export const isQuickSlider = (v: string): v is QuickSlider =>
+  (QUICK_SLIDERS as readonly string[]).includes(v);
+
 export interface Settings {
   theme: Theme;
   language: Language;
@@ -52,6 +58,8 @@ export interface Settings {
   seenTips: boolean;
   /** Content packs already installed once (not installed again if the user deleted them). */
   installedPacks: string[];
+  /** Sliders shown on the home card besides the passes / duration (in QUICK_SLIDERS order). */
+  quickSliders: QuickSlider[];
 }
 
 export function defaultLanguage(): Language {
@@ -91,6 +99,7 @@ export const defaultSettings = (): Settings => ({
   weeklyGoal: 0,
   seenTips: false,
   installedPacks: [],
+  quickSliders: [],
 });
 
 export const COUNTDOWN_MAX = 5;

@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { DownIcon, UpIcon } from './icons';
+import { useRepeatPress } from './repeatPress';
 import { useHorizontalDrag } from './touchGesture';
 
 interface Props {
@@ -20,6 +22,8 @@ interface Props {
   centered?: boolean;
   /** One line: track then value, no label shown (the label stays for screen readers). */
   inline?: boolean;
+  /** ▼ / ▲ buttons next to the value, one step each (hold to repeat), for a precise value. */
+  nudge?: boolean;
 }
 
 /**
@@ -42,6 +46,7 @@ export function Slider({
   maxLabel,
   centered,
   inline,
+  nudge,
 }: Props) {
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState(String(value));
@@ -58,6 +63,15 @@ export function Slider({
     const next = clampRound(v);
     if (next !== value) onChange(next);
   };
+  // The buttons repeat faster than the store re-renders: step from the last value sent.
+  const latest = useRef(value);
+  latest.current = value;
+  const press = useRepeatPress((dir) => {
+    const next = clampRound(latest.current + dir * step);
+    if (next === latest.current) return;
+    latest.current = next;
+    onChange(next);
+  });
   const width = () => wrap.current?.getBoundingClientRect().width || 1;
   const atPointer = (e: React.PointerEvent) => {
     const rect = wrap.current!.getBoundingClientRect();
@@ -104,6 +118,21 @@ export function Slider({
       {format ? format(value) : value}
     </button>
   );
+  const side = nudge ? (
+    <span className="slider-side">
+      {valueEl}
+      <span className="slider-nudge">
+        <button type="button" aria-label={`${label} −`} disabled={value <= min} {...press(-1)}>
+          <DownIcon />
+        </button>
+        <button type="button" aria-label={`${label} +`} disabled={value >= max} {...press(1)}>
+          <UpIcon />
+        </button>
+      </span>
+    </span>
+  ) : (
+    valueEl
+  );
   const track = (
     <div
       ref={wrap}
@@ -131,7 +160,7 @@ export function Slider({
     return (
       <div className={`slider inline tone-${tone}`}>
         {track}
-        {valueEl}
+        {side}
       </div>
     );
   }
@@ -140,7 +169,7 @@ export function Slider({
     <div className={`slider tone-${tone}`}>
       <div className="slider-head">
         <span className="slider-label">{label}</span>
-        {valueEl}
+        {side}
       </div>
       {track}
       {(minLabel || maxLabel) && (

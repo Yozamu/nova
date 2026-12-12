@@ -132,6 +132,18 @@ describe('backup file', () => {
     expect(parseBackup(text).settings).toEqual({ ...defaultSettings(), reps: 7 });
   });
 
+  it('drops unknown quick sliders without losing the other settings', () => {
+    const text = JSON.stringify({
+      format: 'nova-backup',
+      sections: { settings: { v: 1, data: { reps: 7, quickSliders: ['bpm', 'future', 'pause'] } } },
+    });
+    expect(parseBackup(text).settings).toEqual({
+      ...defaultSettings(),
+      reps: 7,
+      quickSliders: ['bpm', 'pause'],
+    });
+  });
+
   it('rejects foreign, broken or newer files with a reason', () => {
     const reason = (text: string) => {
       try {

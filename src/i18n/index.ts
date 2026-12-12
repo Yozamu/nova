@@ -400,6 +400,9 @@ const fr = {
   varyNone: 'aucune',
   varyTitle: 'Variation aléatoire',
   welcome: 'Bienvenue !',
+  quickSettings: 'Réglages rapides',
+  quickSettingsHelp:
+    'Curseurs affichés en permanence sur l’accueil, sous le nombre de passages ou la durée. Les autres restent dans le panneau de la séance.',
 } as const;
 
 export type MessageKey = keyof typeof fr;
@@ -789,6 +792,9 @@ const en: Record<MessageKey, string> = {
   varyNone: 'none',
   varyTitle: 'Random variation',
   welcome: 'Welcome!',
+  quickSettings: 'Quick settings',
+  quickSettingsHelp:
+    'Sliders always shown on the home screen, under the passes or duration. The others stay in the session panel.',
 };
 
 const dictionaries: Record<Language, Record<MessageKey, string>> = { fr, en };

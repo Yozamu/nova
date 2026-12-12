@@ -15,8 +15,10 @@ app is kept in [`legacy/`](legacy/) as a reference and as the test oracle for th
   one-tap "play again"; Android back button and browser back close the open screen instead of leaving
 - Factory drills (Basic / Combined / Complex, 3 levels, French names) and your own drills in folders;
   favorites and recent drills; a mini map of each drill (drop points, topspin/backspin)
-- Session settings summed up in one line (reps/time switch at hand), the rest in a panel with sliders and a
-  short explanation of each setting; estimated duration on every drill
+- Session settings summed up in one line (reps/time switch at hand, ▼/▲ for an exact number of passes), the
+  rest in a panel with sliders and a short explanation of each setting; pause, speed, rhythm, spin or
+  progression can be pinned as sliders on the home card (Settings > Quick settings); estimated duration on
+  every drill
 - Reps or time mode, pause between passes, countdown (0–5 s, tap to skip); full-screen run view readable
   from the table, with a big pause button, a one-tap stop button, the pass number and the balls drawn for the pass
 - **Training programs**: drills played one after the other with rests in between

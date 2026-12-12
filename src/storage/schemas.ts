@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { THEMES } from '../domain/settings';
+import { THEMES, isQuickSlider } from '../domain/settings';
 import { PROGRAM_SORTS } from '../domain/program';
 
 const num = z.number().finite();
@@ -70,6 +70,8 @@ export const settingsSchema = z.object({
   weeklyGoal: num,
   seenTips: z.boolean(),
   installedPacks: z.array(z.string()),
+  // Unknown names (from a newer version) are dropped rather than failing the whole settings.
+  quickSliders: z.array(z.string()).transform((a) => a.filter(isQuickSlider)),
 });
 
 export const programItemSchema = z.object({

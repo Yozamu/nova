@@ -10,7 +10,7 @@ import {
 import { exportBackup, exportCsvFile, exportHistoryCsv, importFile } from '../../app/dataActions';
 import { APP_VERSION } from '../../app/version';
 import { factoryDrill } from '../../domain/defaults';
-import { COUNTDOWN_MAX, THEMES, type Theme } from '../../domain/settings';
+import { COUNTDOWN_MAX, QUICK_SLIDERS, THEMES, type Theme } from '../../domain/settings';
 import { useT, type MessageKey } from '../../i18n';
 import { canSpeak } from '../../platform';
 import { confirmDialog } from '../../ui/dialogs';
@@ -24,9 +24,11 @@ import {
   PaletteIcon,
   TargetIcon,
   TransferIcon,
+  TuneIcon,
 } from '../../ui/icons';
 import { Stepper } from '../../ui/Stepper';
 import { Switch } from '../../ui/Switch';
+import { QUICK_SLIDER_INFO } from '../home/SessionSettings';
 import { openImportDialog } from '../share/ImportDialog';
 
 const THEME_COLORS: Record<Theme, string> = {
@@ -184,6 +186,39 @@ export function Menu({ onClose }: { onClose(): void }) {
             <Item onClick={() => toggle('vibration')}>
               {t('vibration')} <Switch on={s.vibration} />
             </Item>
+          </div>
+        </details>
+
+        <details className="menu-section">
+          <summary className="section-label">
+            <span className="section-title">
+              <TuneIcon />
+              {t('quickSettings')}
+            </span>
+          </summary>
+          <div className="menu-group">
+            <p className="muted small menu-note">{t('quickSettingsHelp')}</p>
+            {QUICK_SLIDERS.map((kind) => {
+              const on = s.quickSliders.includes(kind);
+              const { icon: Icon, long } = QUICK_SLIDER_INFO[kind];
+              return (
+                <Item
+                  key={kind}
+                  onClick={() =>
+                    updateSettings({
+                      // Kept in QUICK_SLIDERS order, whatever the order they were switched on.
+                      quickSliders: QUICK_SLIDERS.filter((k) =>
+                        k === kind ? !on : s.quickSliders.includes(k),
+                      ),
+                    })
+                  }
+                >
+                  <Icon />
+                  <span className="grow">{t(long)}</span>
+                  <Switch on={on} />
+                </Item>
+              );
+            })}
           </div>
         </details>
 
