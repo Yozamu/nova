@@ -6,25 +6,17 @@ import {
   testBall,
   testDrill,
   toast,
-  updateSettings,
   useApp,
 } from '../../app/store';
 import { useBack } from '../../app/back';
 import { isMultiLevel, makeLevels, maxScatterFor, newStep, normalizeVary } from '../../domain/ball';
 import { hasVary } from '../../domain/sequence';
-import {
-  cleanName,
-  createDrill,
-  deleteDrill,
-  isModified,
-  originalDrill,
-  saveDrill,
-} from '../../domain/library';
+import { cleanName, deleteDrill, isModified, originalDrill, saveDrill } from '../../domain/library';
 import { displayName } from '../../domain/names';
 import { NO_VARY, VARY_MAX, type Ball, type Drill, type Step, type Vary } from '../../domain/types';
 import { maxSpinFor } from '../../protocol/physics';
 import { useT, type Translate } from '../../i18n';
-import { chooseDialog, confirmDialog, promptDialog } from '../../ui/dialogs';
+import { confirmDialog, promptDialog } from '../../ui/dialogs';
 import {
   BackIcon,
   BoltIcon,
@@ -33,10 +25,13 @@ import {
   ShuffleIcon,
   VariantIcon,
   PlayIcon,
+  PlayLoopIcon,
+  PlayOnceIcon,
   CopyIcon,
   PencilIcon,
   PlusIcon,
   RedoIcon,
+  SaveIcon,
   ShareIcon,
   SwapIcon,
   TrashIcon,
@@ -52,7 +47,6 @@ import { TableOverview } from './TableOverview';
 import { strokeOf } from '../../domain/tableView';
 import { openShare } from '../share/shareState';
 import { TablePicker } from './TablePicker';
-import { folderDisplayName } from '../home/folderName';
 
 const clone = <T,>(v: T): T => structuredClone(v);
 
@@ -217,37 +211,6 @@ function EditorScreen({ original }: { original: Drill }) {
     commitLib(saveDrill(useApp.getState().lib, draft));
     toast(t('saved'));
     openEditor(null);
-  };
-
-  const saveAs = async () => {
-    const lib = useApp.getState().lib;
-    const name = await promptDialog({
-      title: t('saveAsTitle'),
-      initial: cleanName(`${displayName(draft, lang)} ${t('copySuffix')}`) ?? '',
-      validate: nameValidator(t),
-    });
-    if (!name) return;
-    const folders = lib.folders.filter((f) => !f.builtIn);
-    const folderId =
-      folders.length === 1
-        ? folders[0]!.id
-        : await chooseDialog({
-            title: t('destination'),
-            options: folders.map((f) => ({ value: f.id, label: folderDisplayName(f, t) })),
-          });
-    if (!folderId) return;
-    const created = createDrill(lib, folderId, cleanName(name)!, steps, draft.shuffle);
-    commitLib(created.lib);
-    updateSettings({ activeFolderId: folderId });
-    toast(
-      t('savedTo', {
-        folder: folderDisplayName(
-          lib.folders.find((f) => f.id === folderId)!,
-          t,
-        ),
-      }),
-    );
-    openEditor(created.id);
   };
 
   const rename = async () => {
@@ -481,17 +444,25 @@ function EditorScreen({ original }: { original: Drill }) {
           </button>
         )}
         <button
-          className="btn btn-outline"
+          className="btn btn-outline icon-only"
           disabled={!connected}
+          aria-label={t('testOnce')}
+          title={t('testOnce')}
+          onClick={() => testDrill(displayName(draft, lang), steps, draft.shuffle, 1)}
+        >
+          <PlayOnceIcon />
+        </button>
+        <button
+          className="btn btn-outline icon-only"
+          disabled={!connected}
+          aria-label={t('testLoop')}
+          title={t('testLoop')}
           onClick={() => testDrill(displayName(draft, lang), steps, draft.shuffle)}
         >
-          {t('testDrill')}
-        </button>
-        <button className="btn btn-ghost" onClick={() => void saveAs()}>
-          {t('saveAs')}
+          <PlayLoopIcon />
         </button>
         <button className="btn btn-primary" disabled={!dirty} onClick={save}>
-          {t('save')}
+          <SaveIcon /> {t('save')}
         </button>
       </footer>
     </div>

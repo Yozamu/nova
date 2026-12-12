@@ -37,7 +37,7 @@ export function RunOverlay() {
     return (
       <div className="run-screen">
         <div className="run-top">
-          <div className="run-title">{t('testing')}</div>
+          <div className="run-title">{t(run.total === 1 ? 'testingOnce' : 'testing')}</div>
           <div className="muted">{run.drillName}</div>
         </div>
         <div className="run-bottom">

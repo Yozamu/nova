@@ -100,6 +100,8 @@ export class DrillRunner {
   private activeMs = 0;
   private begun = false;
   private testPauseSeconds = 0;
+  /** Passes played by an editor test before it stops by itself (0: until stopped). */
+  private testPasses = 0;
 
   private countdownTimer: ReturnType<typeof setInterval> | null = null;
   private goTimer: ReturnType<typeof setTimeout> | null = null;
@@ -158,16 +160,20 @@ export class DrillRunner {
     return true;
   }
 
-  /** Editor "Test drill": plays the sequence endlessly, no countdown, no statistics. */
-  startTest(name: string, steps: Step[], shuffle: boolean, pauseSeconds = 0): boolean {
+  /**
+   * Editor test: plays the sequence with no countdown and no statistics, `passes` times
+   * (one pass: each active ball once, with its repetitions), or until stopped when 0.
+   */
+  startTest(name: string, steps: Step[], shuffle: boolean, pauseSeconds = 0, passes = 0): boolean {
     if (this.isActive) this.stop('user');
     if (!hasActiveSteps(steps)) return false;
     this.steps = steps;
     this.shuffle = shuffle;
     this.settings = null;
     this.testPauseSeconds = pauseSeconds;
+    this.testPasses = Math.max(0, Math.floor(passes));
     this.resetCounters();
-    this.update({ ...IDLE, phase: 'running', test: true, drillName: name });
+    this.update({ ...IDLE, phase: 'running', test: true, drillName: name, total: this.testPasses });
     void this.runPass();
     return true;
   }
@@ -198,7 +204,8 @@ export class DrillRunner {
   onRobotDone(): void {
     if (this.snap.phase !== 'running') return;
     const s = this.settings;
-    if (!this.snap.test && s?.mode === 'reps' && this.passesStarted >= this.snap.total) {
+    const lastTestPass = this.snap.test && this.testPasses > 0 && this.passesStarted >= this.testPasses;
+    if (lastTestPass || (!this.snap.test && s?.mode === 'reps' && this.passesStarted >= this.snap.total)) {
       this.stop('completed');
       return;
     }

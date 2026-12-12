@@ -100,6 +100,29 @@ export const PlayIcon = () => (
     <polygon points="7 4 20 12 7 20 7 4" fill="currentColor" />
   </svg>
 );
+/** Play one pass: a play triangle and a "1". */
+export const PlayOnceIcon = () => (
+  <svg {...base}>
+    <polygon points="3 5 13 12 3 19 3 5" fill="currentColor" />
+    <path d="M16.5 8 19.5 5.5V19" />
+  </svg>
+);
+/** Play in a loop: a play triangle inside a looping arrow. */
+export const PlayLoopIcon = () => (
+  <svg {...base}>
+    <path d="M20 12a8 8 0 1 1-2.6-5.9" />
+    <polyline points="20 3 20 7 16 7" />
+    <polygon points="10 8.5 15.5 12 10 15.5 10 8.5" fill="currentColor" strokeWidth={1.4} />
+  </svg>
+);
+/** Save: a floppy disk. */
+export const SaveIcon = () => (
+  <svg {...base}>
+    <path d="M5 3h11l4 4v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a1 1 0 0 1 1-2z" />
+    <path d="M8 3v5h7V3" />
+    <rect x="7.5" y="13" width="9" height="8" />
+  </svg>
+);
 export const PauseIcon = () => (
   <svg {...base}>
     <rect x="6" y="4" width="4" height="16" fill="currentColor" />

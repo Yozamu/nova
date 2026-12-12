@@ -343,9 +343,11 @@ export function playDrill(drillId: string) {
   else updateSettings({ lastPlayedDrillId: drillId });
 }
 
-export function testDrill(name: string, steps: Step[], shuffle: boolean) {
+/** Editor test: `passes` passes of the sequence (1: each ball once), or until stopped when 0. */
+export function testDrill(name: string, steps: Step[], shuffle: boolean, passes = 0) {
   if (get().connection.status !== 'ready') return toast(tr('notConnected'));
-  if (!runner.startTest(name, steps, shuffle, get().settings.pauseSeconds)) toast(tr('noActiveBalls'));
+  if (!runner.startTest(name, steps, shuffle, get().settings.pauseSeconds, passes))
+    toast(tr('noActiveBalls'));
 }
 
 export function playProgram(programId: string) {

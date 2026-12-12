@@ -162,6 +162,18 @@ describe('DrillRunner', () => {
     expect(t.snap()).toBeNull();
   });
 
+  it('a one-pass test stops by itself when the robot is done', () => {
+    const t = setup();
+    t.runner.startTest('Test', steps, false, 0, 1);
+    expect(t.sent).toHaveLength(1);
+    expect(t.snap()?.total).toBe(1);
+    t.runner.onRobotDone();
+    vi.advanceTimersByTime(5000);
+    expect(t.sent).toHaveLength(1);
+    expect(t.runner.isActive).toBe(false);
+    expect(t.records).toHaveLength(0);
+  });
+
   it('test mode waits the pause between passes, like the original', () => {
     const t = setup();
     t.runner.startTest('Test', steps, false, 2);
